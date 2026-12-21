@@ -12,11 +12,12 @@ import (
 )
 
 // Start loads the game's Android library (the user's own copy) and its name index (name-index's names.tsv), and starts
-// the game's runtime on the package's game thread, for the process's life. Once per process, before anything else.
+// the game's runtime on the package's game thread, for the process's life. Optional: without it, Open, LinkDevice and
+// CreateAccount start the runtime from the game folder the environment's HSLABS_GAME names, its libHs.App.Android.so
+// and names.tsv. Once per process, before anything else.
 func Start(library, index string) error {
 	var err error
 	startOnce.Do(func() {
-		startThread()
 		cl, ci := C.CString(library), C.CString(index)
 		defer C.free(unsafe.Pointer(cl))
 		defer C.free(unsafe.Pointer(ci))
@@ -35,7 +36,7 @@ type Client struct {
 	c *C.hslabs_client
 }
 
-// Open opens a client on a state folder: its data tables in <state>/csv and its account in <state>/login.info (written
+// Open opens a client on a state folder, starting the runtime from HSLABS_GAME when Start was not called: its data tables in <state>/csv and its account in <state>/login.info (written
 // by LinkDevice or CreateAccount), or the login the environment gives in its place (HSLABS_ACCOUNT, or the file
 // HSLABS_ACCOUNT_FILE names). reportAndroid: the client tells the server it runs on Android, as the game's Android
 // build does; otherwise as the game's standalone build. One client at a time.

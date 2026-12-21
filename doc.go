@@ -4,11 +4,11 @@
 // game would take it, what it costs, and the game's reason when not.
 //
 // The SDK runs the game's own code from the user's copy of the game, and the game's runtime runs on one thread for
-// the process's life. The package keeps that thread to itself: every function and method may be called from any
+// the process's life: Open starts it from the game folder HSLABS_GAME names, or Start from the paths given. The package
+// keeps that thread to itself: every function and method may be called from any
 // goroutine, and each runs on the game thread in turn.
 //
-//	if err := hslabs.Start("game/libHs.App.Android.so", "game/names.tsv"); err != nil { ... }
-//	client, err := hslabs.Open("state", false)
+//	client, err := hslabs.Open("state", false) // the runtime starts from HSLABS_GAME, the game's folder
 //	client.Connect()
 //	for !client.State().InAStar() {
 //		client.Step()

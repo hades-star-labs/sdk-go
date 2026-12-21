@@ -1,6 +1,7 @@
-// print_star logs in, waits for the player's star, and prints the player's ships, credits and hydrogen.
+// print_star logs in, waits for the player's star, and prints the player's ships, credits and hydrogen. The runtime
+// starts from the game's folder, which HSLABS_GAME names.
 //
-//	print_star <libHs.App.Android.so> <names.tsv> <state folder>
+//	HSLABS_GAME=<game folder> print_star <state folder>
 package main
 
 import (
@@ -12,14 +13,11 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 4 {
-		fmt.Fprintln(os.Stderr, "usage: print_star <libHs.App.Android.so> <names.tsv> <state folder>")
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: HSLABS_GAME=<game folder> print_star <state folder>")
 		os.Exit(2)
 	}
-	if err := hslabs.Start(os.Args[1], os.Args[2]); err != nil {
-		fail(err.Error())
-	}
-	client, err := hslabs.Open(os.Args[3], false)
+	client, err := hslabs.Open(os.Args[1], false)
 	if err != nil {
 		fail(err.Error())
 	}

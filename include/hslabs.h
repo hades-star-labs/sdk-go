@@ -1,0 +1,404 @@
+/* The C API: the actions and views of the C++ one, for programs in C and for bindings in other languages.
+ *
+ * Every function is called on the client's thread, in the program's step, as the game's UI handles its input there.
+ * Each acts on the star the client is in now and for the player logged in (ClientApplication.CurrentSolarSystem and
+ * m_localPlayer), as the UI does.
+ *
+ * Actions are the game's buttons. With `send` 0 an action makes the game's own checks and sends nothing; with 1 it
+ * also sends the order through the client's own checks, as the UI does. Each returns its result and, when `outcome`
+ * is not null, fills it in. Nothing an action sends is anything the game's UI would not send.
+ *
+ * Views are read-only snapshots: plain data copied out at one tick, valid until freed, however the star ticks on.
+ *
+ * Text is UTF-8, NUL-terminated and cut to its buffer. No C++ exception leaves a function: an error inside the
+ * library is HSLABS_FAILED, with its text in the outcome's reason. */
+#ifndef HSLABS_H
+#define HSLABS_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** The game's client: a connection and its login, opened with hslabs_open_client. */
+typedef struct hslabs_client hslabs_client;
+
+typedef enum hslabs_result {
+    HSLABS_PLANNED = 0,   /**< an action: the game's checks take it; nothing sent (send 0) */
+    HSLABS_OK = 0,        /**< a view: read */
+    HSLABS_SENT = 1,      /**< sent to the server */
+    HSLABS_REFUSED = 2,   /**< the game would not send it: the outcome's reason says why */
+    HSLABS_NOT_SENT = 3,  /**< the game's checks took it, then the client did not send it */
+    HSLABS_NOT_FOUND = 4, /**< no such ship or object in the star the client is in */
+    HSLABS_NO_STAR = 5,   /**< the client is in no star, or not logged in */
+    HSLABS_FAILED = 6     /* an error inside the library: the outcome's reason says what */
+} hslabs_result;
+
+/** What became of an action, or why it failed. */
+typedef struct hslabs_outcome {
+    hslabs_result result;   /**< the same result the function returns */
+    int hydrogen_fp3;       /**< what it costs, in thousandths of hydrogen */
+    int ships;              /**< a jump: how many ships jump */
+    int visits_target;      /**< a jump with follow: the game goes on to the star jumped to; the program visits it */
+    int64_t target_star;    /**< a jump: the star it jumps to */
+    char reason[512];       /**< why it was refused, in the game's words when it has them */
+    char reason_id[128];    /**< the game's text id for the refusal (TID_...), or empty */
+    int credits;            /**< what it costs in credits */
+    int crystals;           /**< what it costs in crystals */
+    int seconds;            /**< a scan: how long it takes */
+    int scanner;            /**< a scan: the scanner's object id */
+} hslabs_outcome;
+
+/** How the trade dialog sorts the shipments offered (Load All and Load Similar follow its order). */
+typedef enum hslabs_shipment_sort {
+    HSLABS_SORT_DISTANCE_ASCENDING = 0,
+    HSLABS_SORT_DISTANCE_DESCENDING = 1,
+    HSLABS_SORT_REWARD_ASCENDING = 2,
+    HSLABS_SORT_REWARD_DESCENDING = 3
+} hslabs_shipment_sort;
+
+/* ---- The client ---- */
+
+/** Loads the game's Android library (the user's own copy) and its name index (name-index's names.tsv), and starts the
+ * game's runtime on the calling thread, which is the client's thread from then on, for the process's life. Once per
+ * process, before anything else. Returns 0, or -1 with why in `error` (cut to `error_size`). Optional: without it,
+ * hslabs_open_client, hslabs_link_device and hslabs_create_account start the runtime from the game folder the
+ * environment's HSLABS_GAME names, its libHs.App.Android.so and names.tsv. */
+int hslabs_start(const char *library, const char *index, char *error, int error_size);
+
+/** Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info` (written by
+ * hslabs_link_device or hslabs_create_account), or the login the environment gives in its place: HSLABS_ACCOUNT, or the
+ * file HSLABS_ACCOUNT_FILE names (such as a Docker secret), holding `<account id>:<password>`. report_android: the client tells the server it runs on Android, as the game's Android build
+ * does; otherwise as the game's standalone build. One client at a time. Starts the runtime from HSLABS_GAME when
+ * hslabs_start was not called, on the calling thread. *client is null unless the result is HSLABS_OK. */
+hslabs_result hslabs_open_client(const char *state, int report_android, hslabs_client **client,
+                                 hslabs_outcome *outcome);
+/** Leaves, when connected, and frees the client. */
+void hslabs_close_client(hslabs_client *client);
+/** Whether the client's state folder holds an account it can log in with. */
+int hslabs_has_account(hslabs_client *client);
+
+/** Connects and logs in as the game's standalone build does once connected. HSLABS_SENT once connecting: the login
+ * goes on in hslabs_step, and hslabs_connection_state says how it went. HSLABS_NOT_FOUND when the folder holds no
+ * account, HSLABS_REFUSED when connected already. */
+hslabs_result hslabs_connect(hslabs_client *client, hslabs_outcome *outcome);
+
+/** One frame of the game's front end (ClientApplication.Update): at most one message from the server handled, the star
+ * ticked up to the server's latest checkpoint, the checksum the server asks for sent, then the outcomes of the orders
+ * sent noted. Call it about every frame; the program acts between steps, on the same thread. */
+void hslabs_step(hslabs_client *client);
+
+/** The client's connection, as hslabs_connection_state reads it. */
+typedef struct hslabs_connection {
+    int connected;        /**< hslabs_connect was called and the client has not left */
+    int logged_in;        /**< the server took the login */
+    int stars_loaded;     /**< how many stars' data the client has taken */
+    int in_transition;    /**< on its way to another star */
+    int64_t star;         /**< the star the client is in, or 0 */
+    int64_t quantum_star; /**< the corporation's Quantum Star, once the server has said, or 0 */
+    int lost;             /**< the server ended the connection or it failed: close the client */
+    int lost_reason;      /**< the game's code for why */
+    int lost_final;       /**< connecting again would not help, or would take the account from whoever plays it */
+    int maintenance;      /**< the server is in maintenance */
+    int reload_requested; /**< the server sent new data tables: close the client and open it again */
+    char lost_text[256];  /**< the reason in words */
+} hslabs_connection;
+
+/** The connection's state now. Returns 0, or -1 for a client whose state the library does not know. */
+int hslabs_connection_state(hslabs_client *client, hslabs_connection *connection);
+
+/** Visits a star, as the game's star map does (ModeManager.visitSystem): the client leaves the star it is in and opens
+ * that one, and the server may refuse. */
+hslabs_result hslabs_visit_star(hslabs_client *client, int64_t star, int send, hslabs_outcome *outcome);
+
+/** Links an account from the Link Device code the game shows on it, writing `<state>/login.info`: a spare account of the
+ * library's own, made on the first link and kept in `<state>/spare`, takes the code. Blocks until linked, refused or
+ * stopped; `stop`, when not null, is asked now and then, on a thread of the library's own, with `context`, and stops it
+ * by returning non-zero. Not while a client is open. Returns 0 once linked, or non-zero with why in `error`. */
+int hslabs_link_device(const char *state, const char *code, int (*stop)(void *context), void *context, char *error,
+                       int error_size);
+
+/** Makes a new account, as the game starts a new game, and writes its login to `<state>/login.info`. The server makes a
+ * new player, named from the game's list of default names. Refuses when `<state>/login.info` holds an account already.
+ * Blocks until made, failed or stopped; `stop` as for hslabs_link_device. Not while a client is open. Returns 0 once
+ * made, or non-zero with why in `error`. */
+int hslabs_create_account(const char *state, int (*stop)(void *context), void *context, char *error, int error_size);
+
+/** Sends the library's log to `sink` in place of standard output: each line (UTF-8, its time in UTC first), whether it
+ * came from the game's client library, and `context`. Lines come on whichever thread logged them, so `sink` must not
+ * block. A null `sink` sends them to standard output again. */
+void hslabs_set_log(void (*sink)(const char *line, int from_client, void *context), void *context);
+
+/** A message the client is about to send, as the send gate sees it. Its strings last only for the call. */
+typedef struct hslabs_message {
+    int type;            /**< its type (LogicMessage's ushort) */
+    const char *name;    /**< its class, such as "LogicMessageAddCommand" */
+    const char *command; /**< for an order, its type, such as "SetStaticObjectWaypoint"; "" for other messages */
+    int target;          /**< for an order, the object the game names for it, such as a moved ship's fleet; -1 when it
+                            names none (Depart Now) and for other messages */
+} hslabs_message;
+
+/** Sets the send gate, for every client in the process: each message goes out only when `gate` returns nonzero, after
+ * the client's own checks. It narrows what may be sent, never widens it. `gate` runs on the connection's thread and
+ * must not block. A null `gate` lets everything through again. */
+void hslabs_set_send_gate(int (*gate)(const hslabs_message *message, void *context), void *context);
+
+/* ---- Actions ---- */
+
+/** Moves a ship to an object of the star; depart_later: in a Red Star, the "depart later" answer. */
+hslabs_result hslabs_move_ship(hslabs_client *client, int ship, int destination, int depart_later, int send,
+                               hslabs_outcome *outcome);
+/** The ship's route buttons: remove the last waypoint, depart now, cancel the departure. */
+hslabs_result hslabs_remove_last_waypoint(hslabs_client *client, int ship, int send, hslabs_outcome *outcome);
+hslabs_result hslabs_depart_now(hslabs_client *client, int ship, int send, hslabs_outcome *outcome);
+hslabs_result hslabs_cancel_departure(hslabs_client *client, int ship, int send, hslabs_outcome *outcome);
+
+/** Activates the module in the ship's slot; target: the object or ship picked, or -1 for a module that takes none. */
+hslabs_result hslabs_activate_module(hslabs_client *client, int ship, int slot, int target, int send,
+                                     hslabs_outcome *outcome);
+
+/** Jumps the ship through the gate it is docked at; follow and all: the jump dialog's toggles. */
+hslabs_result hslabs_jump(hslabs_client *client, int ship, int follow, int all, int send, hslabs_outcome *outcome);
+
+/** A Yellow Star's sectors, by the game's hex coordinates (q, r): scanned with the scanner the game finds beside the
+ * sector, as its own button does, or with a given scanner, as the scanner's explore button does; and a scan finished at
+ * once for crystals. The outcome gives the credits, seconds or crystals and the scanner. */
+hslabs_result hslabs_scan_sector(hslabs_client *client, int q, int r, int send, hslabs_outcome *outcome);
+hslabs_result hslabs_scan_sector_with(hslabs_client *client, int scanner, int q, int r, int send,
+                                      hslabs_outcome *outcome);
+hslabs_result hslabs_finish_scan_now(hslabs_client *client, int scanner, int send, hslabs_outcome *outcome);
+
+/** Collects what the player's research station has finished: every item when `slot` is -1 ("claim all"), or the item
+ * in `slot` ("view results"). */
+hslabs_result hslabs_claim_research(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome);
+
+/** Programs the player's Miner: `sectors` holds `count` sectors as q, r pairs (2 * count ints), in the order it clears
+ * them; exactly as many as the Miner can be given, each explored, none twice, not the star's own, none with Cerberus. */
+hslabs_result hslabs_set_miner_program(hslabs_client *client, int miner, const int *sectors, int count, int send,
+                                       hslabs_outcome *outcome);
+
+/** Links the player's warp lane hub to another of the player's hubs; the outcome gives the hydrogen it costs. */
+hslabs_result hslabs_link_warp_lanes(hslabs_client *client, int hub, int other, int send, hslabs_outcome *outcome);
+
+/** The player's saved designs the replace loadout list offers for the ship, as indexes in the player's design library:
+ * up to `capacity` of them written to `designs`. Returns how many there are, or -1 with no client. */
+int hslabs_designs_for_ship(hslabs_client *client, int ship, int *designs, int capacity);
+
+/** Refits the player's ship from one of the designs hslabs_designs_for_ship gives. */
+hslabs_result hslabs_refit_from_design(hslabs_client *client, int ship, int design, int send, hslabs_outcome *outcome);
+
+/** Links the weapon in `slot` of the player's ship (a Chain Ray) to the weapon of the ship `target`. */
+hslabs_result hslabs_link_weapon(hslabs_client *client, int ship, int slot, int target, int send, hslabs_outcome *outcome);
+
+/** Unlinks the weapon in `slot` of the player's ship from the ship it is linked to. */
+hslabs_result hslabs_unlink_weapon(hslabs_client *client, int ship, int slot, int send, hslabs_outcome *outcome);
+
+/** Buys a building of the data type `type` (such as "ShortRangeScanner") at (x, y), in the game's units; one bought in
+ * pairs (a warp lane hub) also at (second_x, second_y) when `pair` is set. The outcome gives the credits it costs. */
+hslabs_result hslabs_buy_building(hslabs_client *client, const char *type, int x, int y, int pair, int second_x,
+                                  int second_y, int send, hslabs_outcome *outcome);
+
+/** Unlinks the player's warp lane hub from the hub it is linked to. */
+hslabs_result hslabs_unlink_warp_lane(hslabs_client *client, int hub, int send, hslabs_outcome *outcome);
+
+/** Relinks every unlinked warp lane of the star's. The outcome gives the hydrogen it costs. */
+hslabs_result hslabs_relink_all_warp_lanes(hslabs_client *client, int send, hslabs_outcome *outcome);
+
+/** Upgrades the player's building a level. The outcome gives the credits it costs. */
+hslabs_result hslabs_upgrade_building(hslabs_client *client, int building, int send, hslabs_outcome *outcome);
+
+/** Finishes the construction or upgrade of the player's building at once. The outcome gives the crystals it costs. */
+hslabs_result hslabs_finish_construction_now(hslabs_client *client, int building, int send, hslabs_outcome *outcome);
+
+/** Cancels the construction of the player's building; the game refunds part of its cost. */
+hslabs_result hslabs_cancel_construction(hslabs_client *client, int building, int send, hslabs_outcome *outcome);
+
+/** Repairs the player's ship at once. The outcome gives the crystals it costs. */
+hslabs_result hslabs_repair_ship_now(hslabs_client *client, int ship, int send, hslabs_outcome *outcome);
+
+/** Finishes the research in `slot` at once. The outcome gives the crystals it costs. */
+hslabs_result hslabs_finish_research_now(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome);
+
+/** Finishes every research at once and collects it all. The outcome gives the crystals it costs. */
+hslabs_result hslabs_finish_all_research_now(hslabs_client *client, int station, int send, hslabs_outcome *outcome);
+
+/** Salvages the artifact in `slot` for credits instead of researching it. */
+hslabs_result hslabs_salvage_research(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome);
+
+/** Salvages for credits every artifact aboard the ships docked at the research station. */
+hslabs_result hslabs_salvage_ship_artifacts(hslabs_client *client, int station, int send, hslabs_outcome *outcome);
+
+/** Swaps the research items in slots `a` and `b`. */
+hslabs_result hslabs_swap_research(hslabs_client *client, int station, int a, int b, int send, hslabs_outcome *outcome);
+
+/** The trade dialog of a transport docked at a planet, moon or station. */
+hslabs_result hslabs_load_shipment(hslabs_client *client, int transport, int shipment, int send,
+                                   hslabs_outcome *outcome);
+hslabs_result hslabs_unload_shipment(hslabs_client *client, int transport, int shipment, int send,
+                                     hslabs_outcome *outcome);
+hslabs_result hslabs_load_all_shipments(hslabs_client *client, int transport, hslabs_shipment_sort sort, int send,
+                                        hslabs_outcome *outcome);
+hslabs_result hslabs_load_similar_shipments(hslabs_client *client, int transport, hslabs_shipment_sort sort, int send,
+                                            hslabs_outcome *outcome);
+hslabs_result hslabs_unload_all_shipments(hslabs_client *client, int transport, int send, hslabs_outcome *outcome);
+
+/** The artifact dialog of a Quantum Star gate or an Artifact Storage Station; transport: the docked transport picked
+ * at a station, or -1 for the first (the only one a gate's dialog uses). */
+hslabs_result hslabs_load_artifact(hslabs_client *client, int storage, int artifact, int transport, int send,
+                                   hslabs_outcome *outcome);
+hslabs_result hslabs_unload_artifact(hslabs_client *client, int storage, int artifact, int transport, int send,
+                                     hslabs_outcome *outcome);
+hslabs_result hslabs_deposit_transfer_hydrogen(hslabs_client *client, int station, int send, hslabs_outcome *outcome);
+hslabs_result hslabs_set_quantum_transfer(hslabs_client *client, int station, int enabled, int send,
+                                          hslabs_outcome *outcome);
+hslabs_result hslabs_swap_stored_artifacts(hslabs_client *client, int storage, int artifact, int other, int send,
+                                           hslabs_outcome *outcome);
+hslabs_result hslabs_lock_stored_artifact(hslabs_client *client, int storage, int artifact, int locked, int send,
+                                          hslabs_outcome *outcome);
+
+/* ---- Views ---- */
+
+typedef struct hslabs_star_view hslabs_star_view;
+
+/** A star, as hslabs_star_info reads it from a view. */
+typedef struct hslabs_star {
+    int64_t id;         /**< the star's id, as hslabs_visit_star takes it */
+    int type; /**< -1 other, 0 Yellow, 1 Red, 2 White, 3 Blue, 4 corporation (Quantum) */
+    int64_t owner;      /**< the player who owns it, or 0 */
+    int subtick; /**< the star's clock when read */
+    int ship_count;     /**< ships in the view: hslabs_star_ship takes 0 to ship_count - 1 */
+    int object_count;   /**< objects other than ships: hslabs_star_object takes 0 to object_count - 1 */
+    int sector_count;   /**< the hex grid's sectors: hslabs_star_sector takes 0 to sector_count - 1 */
+} hslabs_star;
+
+/** A sector of the star's hex grid, by the game's axial coordinates. */
+typedef struct hslabs_sector {
+    int q;                  /**< its column */
+    int r;                  /**< its row */
+    int x;                  /**< its middle, in the game's units */
+    int y;                  /**< its middle, in the game's units */
+    int explored;           /**< the player has revealed it */
+    int cerberus;           /**< Cerberus holds it */
+    int scanned_by;         /**< the player's scanner revealing it now, or -1 */
+    int scan_seconds_left;  /**< when one is: the seconds until it is revealed */
+} hslabs_sector;
+
+/** What a Miner is doing. */
+typedef struct hslabs_miner {
+    int mining;          /**< mining a field now */
+    int mining_q;        /**< when mining: the sector it mines in */
+    int mining_r;        /**< when mining: the sector it mines in */
+    int target_field;    /**< the asteroid field it last made for, or -1 */
+    int hydrogen_fp3;    /**< hydrogen aboard, in thousandths */
+    int capacity_fp3;    /**< its hold, in thousandths */
+    int program_count;   /**< the sectors of its program: hslabs_star_ship_program */
+    int program_length;  /**< how many sectors a program of it takes */
+} hslabs_miner;
+
+/** A ship of the star. */
+typedef struct hslabs_ship {
+    int id;                  /**< its object id in the star, as the actions take it */
+    int64_t owner;           /**< the player it belongs to */
+    char type[64];           /**< its data name, such as "Transport" */
+    int level;               /**< its upgrade level (ShipUpgradeLevel) */
+    int drone;               /**< a drone rather than a ship of the player's fleet */
+    int x;                   /**< its position in the star, in the game's units */
+    int y;                   /**< its position in the star, in the game's units */
+    int hp;                  /**< its hull now */
+    int max_hp;              /**< its hull when whole */
+    int docked_at;           /**< the object it is docked at, or -1 for none */
+    int travelling;          /**< on its way along its route */
+    int preparing_to_depart; /**< waiting to depart (a Red Star's depart later, or loading) */
+    int waypoint_count;      /**< its route, with the orders in flight: hslabs_star_ship_waypoint */
+    int cargo_count;         /**< shipments and artifacts it carries: hslabs_star_ship_cargo */
+    int module_count;        /**< its modules: hslabs_star_ship_module */
+    int miner;               /**< a Miner: hslabs_star_ship_miner reads what it is doing */
+} hslabs_ship;
+
+/** A point of a ship's route. */
+typedef struct hslabs_waypoint {
+    int object; /**< the object it ends at, or -1 for a point in space */
+    int x;      /**< where, in the game's units */
+    int y;      /**< where, in the game's units */
+} hslabs_waypoint;
+
+/** A module fitted to a ship. */
+typedef struct hslabs_module {
+    char type[64];          /**< its data name, such as "Miner" */
+    int slot;               /**< its slot on the ship, as hslabs_activate_module takes it */
+    int level;              /**< from 0 */
+    int cooldown_ticks;     /**< ticks until it can be activated again (ActivateCooldownTimer) */
+    int active_ticks;       /**< ticks its effect lasts still (ActiveEffectTimer) */
+    int ready;              /**< the player's own ships: its button can be pressed now */
+    char not_ready[512];    /**< why not, in the game's words when it has them */
+    char not_ready_id[128]; /**< the game's text id for why not (TID_...), or empty */
+} hslabs_module;
+
+/** A shipment or artifact, as the trade dialog and the artifact dialog list it. */
+typedef struct hslabs_shipment {
+    int id;          /**< its shipment id, as the shipment and artifact actions take it */
+    int destination; /**< the object it is bound for, or -1 for none (an artifact) */
+    int reward;      /**< the credits it pays on delivery */
+    int slots;       /**< the hold it takes */
+    int relic;       /**< a relic */
+    int artifact_level; /**< from 0; -1 for a plain shipment or a relic */
+    int64_t pickup_restricted_to; /**< 0 for anyone */
+} hslabs_shipment;
+
+/** A planet, moon, station, building or other object of the star that is not a ship. */
+typedef struct hslabs_object {
+    int id;                 /**< its object id in the star, as the actions take it */
+    int64_t owner;          /**< the player it belongs to, or 0 */
+    char object_class[64];  /**< the game's class, such as "LogicPlanet" */
+    char type[64];          /**< its data name, or empty when it has none */
+    int x;                  /**< its position in the star, in the game's units */
+    int y;                  /**< its position in the star, in the game's units */
+    int shipment_count;     /**< shipments offered there: hslabs_star_object_shipment */
+    int stores_artifacts;   /**< a building that stores artifacts */
+    int stored_count;       /**< artifacts stored there: hslabs_star_object_stored */
+} hslabs_object;
+
+/** An artifact in a building's storage. */
+typedef struct hslabs_stored_artifact {
+    int position;             /**< its place in the storage's list */
+    int locked;               /**< locked against pickup */
+    hslabs_shipment artifact; /**< the artifact */
+} hslabs_stored_artifact;
+
+/** The player logged in. */
+typedef struct hslabs_player {
+    int64_t id;        /**< the player's id, as owners give it */
+    int64_t home_star; /**< the player's own star, where the game starts them */
+    int credits;       /**< credits now */
+    int hydrogen_fp3;  /**< hydrogen now, in thousandths */
+} hslabs_player;
+
+/** Reads the star the client is in. *view is null unless the result is HSLABS_OK. */
+hslabs_result hslabs_read_star(hslabs_client *client, hslabs_star_view **view);
+void hslabs_free_star(hslabs_star_view *view);
+void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star);
+/** Each getter returns 0, or -1 for an index out of range. */
+int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out);
+int hslabs_star_ship_waypoint(const hslabs_star_view *view, int ship, int index, hslabs_waypoint *out);
+int hslabs_star_ship_cargo(const hslabs_star_view *view, int ship, int index, hslabs_shipment *out);
+int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, hslabs_module *out);
+int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *out);
+int hslabs_star_object_shipment(const hslabs_star_view *view, int object, int index, hslabs_shipment *out);
+int hslabs_star_object_stored(const hslabs_star_view *view, int object, int index, hslabs_stored_artifact *out);
+int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *out);
+/** -1 also for a ship that is not a Miner. */
+int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner *out);
+int hslabs_star_ship_program(const hslabs_star_view *view, int ship, int index, int *q, int *r);
+
+/** What a jump to the corporation's Quantum Star costs the ship, in whole hydrogen, for a player of the given Red Star
+ * level (1 + their highest Red Star), or -1 for no such ship. */
+int hslabs_quantum_star_jump_cost(hslabs_client *client, int ship, int red_star_level);
+
+hslabs_result hslabs_read_player(hslabs_client *client, hslabs_player *player);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* HSLABS_H */

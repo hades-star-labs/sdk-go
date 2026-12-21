@@ -10,8 +10,7 @@ builds against the SDK at the commit `third_party/sdk` pins.
 ```go
 import hslabs "github.com/hades-star-labs/sdk-go"
 
-if err := hslabs.Start("game/libHs.App.Android.so", "game/names.tsv"); err != nil { ... }
-client, err := hslabs.Open("state", false)
+client, err := hslabs.Open("state", false)   // starts the runtime from HSLABS_GAME, the game's folder
 client.Connect()
 for !client.State().InAStar() {   // log in, stepping about every frame
 	client.Step()
@@ -29,7 +28,7 @@ if plan := client.MoveShip(ship, planet, false, false); plan.OK() {
 
 The SDK's stable C API (`hslabs.h`), whole:
 
-- **The client**: `Start`, `Open`, `Connect`, `Step`, `State`, `VisitStar`; `LinkDevice` and `CreateAccount` for the
+- **The client**: `Open` (and `Start`, optional), `Connect`, `Step`, `State`, `VisitStar`; `LinkDevice` and `CreateAccount` for the
   account; `SetLog` and `SetSendGate`.
 - **Actions**: one method for each button that sends something, with `send` last: false only plans (the game's
   checks, what it costs, its reason when it refuses), true sends. The SDK's `docs/actions.md` lists the button each
@@ -62,8 +61,13 @@ make check                      gofmt, go vet and the repository's own checks
 GAME is a folder with your copy of the game's `libHs.App.Android.so`, the `names.tsv` the SDK's name-index makes from
 it, and the data tables in `csv/`; the SDK's getting-started guide says how to get them.
 
-In your own module, link as the Makefile does: cgo with clang, and `CGO_LDFLAGS_ALLOW` allowing the two linker flags
-`cgo.go` uses (the SDK's library is taken whole, and the program exports its symbols to the game's library).
+In your own module, link the SDK's `libhslabs.so` (built by `make sdk` into `third_party/sdk/build`) as the Makefile
+does: cgo with clang, its folder in `CGO_LDFLAGS` (`-L<folder>`), and at run time in `LD_LIBRARY_PATH`, beside the
+build image's own entry (where the game's runtime finds ICU). `include/hslabs.h` is the SDK's header for the pinned
+release, so the module builds without the submodule.
+
+Set `HSLABS_GAME` to the game's folder (`libHs.App.Android.so` and `names.tsv`) and `Open` starts the runtime from it;
+`Start` gives the two paths instead.
 
 `examples/print_star` logs in and prints your star.
 

@@ -4,11 +4,14 @@
 #   make build                 the SDK's library, then the package and the examples
 #   make test                  the tests that need no game
 #   make test-game GAME=<dir>  the tests that run the game's code, offline: nothing connects
-#   make check                 go vet, gofmt and the repository's own checks
+#   make check                 go vet, gofmt, include/hslabs.h against the SDK's, and the repository's own checks
 IMAGE := hslabs/go:local
 GAME  ?=
-# Go allows the SDK's two linker flags only when told (cgo.go says why they are needed).
-GOENV := -e CGO_ENABLED=1 -e CC=clang -e CXX=clang++ -e 'CGO_LDFLAGS_ALLOW=-Wl,--(no-)?whole-archive|-rdynamic' \
+# The SDK's libhslabs.so, built in third_party/sdk/build: linked from there and found there at run time, beside the
+# image's own libraries (ICU, which the game's runtime loads by name).
+SDKLIB := /src/third_party/sdk/build
+GOENV := -e CGO_ENABLED=1 -e CC=clang -e CXX=clang++ -e CGO_LDFLAGS=-L$(SDKLIB) \
+	-e LD_LIBRARY_PATH=$(SDKLIB):/data/data/com.termux/files/usr/lib \
 	-e GOCACHE=/tmp/go/cache -e GOPATH=/tmp/go/path -e GOFLAGS=-buildvcs=false -e TMPDIR=/tmp
 RUN   := docker run --rm --platform linux/arm64 --network none --tmpfs /tmp:exec $(GOENV) -v $(CURDIR):/src -w /src
 
@@ -35,4 +38,5 @@ test-game: build
 check: image
 	$(RUN) $(IMAGE) sh -c 'out=$$(gofmt -l *.go examples); test -z "$$out" || { echo "$$out"; exit 1; }'
 	$(RUN) $(IMAGE) go vet ./...
+	cmp include/hslabs.h third_party/sdk/include/hslabs.h || { echo "include/hslabs.h differs from the SDK's: copy it"; exit 1; }
 	tools/check-repo.sh

@@ -58,13 +58,10 @@ func offlineState(t *testing.T, game string) string {
 	return state
 }
 
-// The runtime runs on the package's game thread while Go collects garbage and recovers its own faults: many calls
+// Open starts the runtime from HSLABS_GAME, which then runs on the package's game thread while Go collects garbage and recovers its own faults: many calls
 // from many goroutines, with collection forced meanwhile, and a nil dereference on the game thread recovered.
-func TestTheGamesRuntimeSharesTheProcessWithGo(t *testing.T) {
-	game := gameFolder(t)
-	if err := Start(filepath.Join(game, "libHs.App.Android.so"), filepath.Join(game, "names.tsv")); err != nil {
-		t.Fatal(err)
-	}
+func TestTheRuntimeStartsFromTheGameFolderAndSharesTheProcessWithGo(t *testing.T) {
+	game := gameFolder(t) // Open starts the runtime from it, as HSLABS_GAME names it
 	client, err := Open(offlineState(t, game), false)
 	if err != nil {
 		t.Fatal(err)
