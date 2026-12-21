@@ -73,6 +73,8 @@ image (an Android userland, in Docker, on an arm64 host), with Go added. Nothing
 git clone --recurse-submodules https://github.com/hades-star-labs/sdk-go
 make build                      the SDK's library, then the package and the examples into build/
 make test                       the tests that need no game
+make test-fake                  the package's own copying (every order's arguments, every view's fields), against
+                                a stand-in for libhslabs.so (testdata/fake)
 make test-game GAME=<folder>    the tests that run the game's code, offline: nothing connects
 make lint                       golangci-lint (.golangci.yml)
 make vuln                       govulncheck: known vulnerabilities in the code's call paths and dependencies

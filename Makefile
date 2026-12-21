@@ -3,6 +3,7 @@
 #
 #   make build                 the SDK's library, then the package and the examples
 #   make test                  the tests that need no game
+#   make test-fake             the package's own copying, against a stand-in for libhslabs.so (testdata/fake)
 #   make test-game GAME=<dir>  the tests that run the game's code, offline: nothing connects
 #   make lint                  golangci-lint (.golangci.yml), on the package and the examples
 #   make vuln                  govulncheck: known vulnerabilities in the code's call paths and its dependencies
@@ -23,7 +24,11 @@ TOOLENV := $(GOENV) -e GOMODCACHE=/src/.cache/go/mod -e GOLANGCI_LINT_CACHE=/src
 TOOL  := docker run --rm --platform linux/arm64 --tmpfs /tmp:exec $(TOOLENV) -v $(CURDIR):/src -w /src $(IMAGE) \
 	go tool -modfile=tools/go/go.mod
 
-.PHONY: image sdk build test test-game lint vuln check
+# The stand-in for libhslabs.so, with the same functions: linked and loaded from build/fake in its place.
+FAKELIB := /src/build/fake
+FAKEENV := -e CGO_LDFLAGS=-L$(FAKELIB) -e LD_LIBRARY_PATH=$(FAKELIB)
+
+.PHONY: image sdk build test test-fake test-game lint vuln check
 
 image:
 	$(MAKE) -C third_party/sdk image
@@ -38,6 +43,12 @@ build: sdk
 
 test: build
 	$(RUN) $(IMAGE) go test ./...
+
+test-fake: image
+	mkdir -p build/fake && chmod a+rwx build build/fake
+	$(RUN) $(IMAGE) clang -std=c11 -Wall -Wextra -Werror -fPIC -shared -Iinclude -o build/fake/libhslabs.so \
+		testdata/fake/hslabs_fake.c
+	$(RUN) $(FAKEENV) $(IMAGE) go test -count=1 -tags hslabsfake ./hslabs/
 
 test-game: build
 	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so and csv/>"; exit 2; }

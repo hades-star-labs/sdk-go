@@ -1,0 +1,705 @@
+// A stand-in for libhslabs.so, for the Go bindings' own tests: the same functions as hslabs.h, with no game behind
+// them. Each order records its name, its arguments and send (hslabs_fake_last) and fills its outcome with marker
+// values; the views return one fixed star, player and design library whose every field has a value of its own, so a
+// test can tell each field from every other.
+#include <hslabs.h>
+
+#include "hslabs_fake.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static hslabs_fake_call last;
+static hslabs_result next_result = HSLABS_PLANNED;
+static char next_reason[512];
+static char next_reason_id[128];
+static int open_clients;
+
+const hslabs_fake_call *hslabs_fake_last(void) { return &last; }
+
+void hslabs_fake_answer(hslabs_result result, const char *reason, const char *reason_id) {
+    next_result = result;
+    snprintf(next_reason, sizeof next_reason, "%s", reason ? reason : "");
+    snprintf(next_reason_id, sizeof next_reason_id, "%s", reason_id ? reason_id : "");
+}
+
+static void record(const char *name) {
+    memset(&last, 0, sizeof last);
+    snprintf(last.name, sizeof last.name, "%s", name);
+}
+
+static void arg(long long value) {
+    if (last.count < HSLABS_FAKE_MAX_ARGS) last.args[last.count++] = value;
+}
+
+static hslabs_result answer(int send, hslabs_outcome *outcome) {
+    last.send = send;
+    hslabs_result result = next_result == HSLABS_PLANNED && send ? HSLABS_SENT : next_result;
+    if (outcome) {
+        memset(outcome, 0, sizeof *outcome);
+        outcome->result = result;
+        outcome->hydrogen_fp3 = 1001;
+        outcome->ships = 1002;
+        outcome->visits_target = 1;
+        outcome->target_star = 1003;
+        outcome->credits = 1004;
+        outcome->crystals = 1005;
+        outcome->seconds = 1006;
+        outcome->scanner = 1007;
+        snprintf(outcome->reason, sizeof outcome->reason, "%s", next_reason);
+        snprintf(outcome->reason_id, sizeof outcome->reason_id, "%s", next_reason_id);
+    }
+    return result;
+}
+
+hslabs_result hslabs_visit_star(hslabs_client *client, int64_t star, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("visit_star");
+    arg((long long)star);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_move_ship(hslabs_client *client, int ship, int destination, int depart_later, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("move_ship");
+    arg((long long)ship);
+    arg((long long)destination);
+    arg((long long)depart_later);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_remove_last_waypoint(hslabs_client *client, int ship, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("remove_last_waypoint");
+    arg((long long)ship);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_depart_now(hslabs_client *client, int ship, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("depart_now");
+    arg((long long)ship);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_cancel_departure(hslabs_client *client, int ship, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("cancel_departure");
+    arg((long long)ship);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_activate_module(hslabs_client *client, int ship, int slot, int target, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("activate_module");
+    arg((long long)ship);
+    arg((long long)slot);
+    arg((long long)target);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_jump(hslabs_client *client, int ship, int follow, int all, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("jump");
+    arg((long long)ship);
+    arg((long long)follow);
+    arg((long long)all);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_scan_sector(hslabs_client *client, int q, int r, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("scan_sector");
+    arg((long long)q);
+    arg((long long)r);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_scan_sector_with(hslabs_client *client, int scanner, int q, int r, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("scan_sector_with");
+    arg((long long)scanner);
+    arg((long long)q);
+    arg((long long)r);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_finish_scan_now(hslabs_client *client, int scanner, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("finish_scan_now");
+    arg((long long)scanner);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_claim_research(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("claim_research");
+    arg((long long)station);
+    arg((long long)slot);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_link_warp_lanes(hslabs_client *client, int hub, int other, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("link_warp_lanes");
+    arg((long long)hub);
+    arg((long long)other);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_refit_from_design(hslabs_client *client, int ship, int design, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("refit_from_design");
+    arg((long long)ship);
+    arg((long long)design);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_link_weapon(hslabs_client *client, int ship, int slot, int target, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("link_weapon");
+    arg((long long)ship);
+    arg((long long)slot);
+    arg((long long)target);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_unlink_weapon(hslabs_client *client, int ship, int slot, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("unlink_weapon");
+    arg((long long)ship);
+    arg((long long)slot);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_buy_building(hslabs_client *client, const char *type, int x, int y, int pair, int second_x, int second_y, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("buy_building");
+    snprintf(last.text, sizeof last.text, "%s", type ? type : "");
+    arg((long long)x);
+    arg((long long)y);
+    arg((long long)pair);
+    arg((long long)second_x);
+    arg((long long)second_y);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_unlink_warp_lane(hslabs_client *client, int hub, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("unlink_warp_lane");
+    arg((long long)hub);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_relink_all_warp_lanes(hslabs_client *client, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("relink_all_warp_lanes");
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_upgrade_building(hslabs_client *client, int building, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("upgrade_building");
+    arg((long long)building);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_finish_construction_now(hslabs_client *client, int building, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("finish_construction_now");
+    arg((long long)building);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_cancel_construction(hslabs_client *client, int building, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("cancel_construction");
+    arg((long long)building);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_repair_ship_now(hslabs_client *client, int ship, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("repair_ship_now");
+    arg((long long)ship);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_finish_research_now(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("finish_research_now");
+    arg((long long)station);
+    arg((long long)slot);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_finish_all_research_now(hslabs_client *client, int station, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("finish_all_research_now");
+    arg((long long)station);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_salvage_research(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("salvage_research");
+    arg((long long)station);
+    arg((long long)slot);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_salvage_ship_artifacts(hslabs_client *client, int station, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("salvage_ship_artifacts");
+    arg((long long)station);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_swap_research(hslabs_client *client, int station, int a, int b, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("swap_research");
+    arg((long long)station);
+    arg((long long)a);
+    arg((long long)b);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_load_shipment(hslabs_client *client, int transport, int shipment, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("load_shipment");
+    arg((long long)transport);
+    arg((long long)shipment);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_unload_shipment(hslabs_client *client, int transport, int shipment, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("unload_shipment");
+    arg((long long)transport);
+    arg((long long)shipment);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_load_all_shipments(hslabs_client *client, int transport, hslabs_shipment_sort sort, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("load_all_shipments");
+    arg((long long)transport);
+    arg((long long)sort);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_load_similar_shipments(hslabs_client *client, int transport, hslabs_shipment_sort sort, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("load_similar_shipments");
+    arg((long long)transport);
+    arg((long long)sort);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_unload_all_shipments(hslabs_client *client, int transport, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("unload_all_shipments");
+    arg((long long)transport);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_load_artifact(hslabs_client *client, int storage, int artifact, int transport, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("load_artifact");
+    arg((long long)storage);
+    arg((long long)artifact);
+    arg((long long)transport);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_unload_artifact(hslabs_client *client, int storage, int artifact, int transport, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("unload_artifact");
+    arg((long long)storage);
+    arg((long long)artifact);
+    arg((long long)transport);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_deposit_transfer_hydrogen(hslabs_client *client, int station, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("deposit_transfer_hydrogen");
+    arg((long long)station);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_set_quantum_transfer(hslabs_client *client, int station, int enabled, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("set_quantum_transfer");
+    arg((long long)station);
+    arg((long long)enabled);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_swap_stored_artifacts(hslabs_client *client, int storage, int artifact, int other, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("swap_stored_artifacts");
+    arg((long long)storage);
+    arg((long long)artifact);
+    arg((long long)other);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_lock_stored_artifact(hslabs_client *client, int storage, int artifact, int locked, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("lock_stored_artifact");
+    arg((long long)storage);
+    arg((long long)artifact);
+    arg((long long)locked);
+    return answer(send, outcome);
+}
+/* ---- The client, its connection and the account ---- */
+
+static hslabs_client *const the_client = (hslabs_client *)&open_clients;
+static void (*log_sink)(const char *, int, void *);
+static void *log_context;
+static int (*send_gate)(const hslabs_message *, void *);
+static void *gate_context;
+static int stopped;
+
+int hslabs_start(const char *library, char *error, int error_size) {
+    record("start");
+    snprintf(last.text, sizeof last.text, "%s", library ? library : "");
+    if (!library || !*library) {
+        snprintf(error, (size_t)error_size, "no library");
+        return -1;
+    }
+    return 0;
+}
+
+hslabs_result hslabs_open_client(const char *state, int report_android, hslabs_client **client,
+                                 hslabs_outcome *outcome) {
+    record("open_client");
+    snprintf(last.text, sizeof last.text, "%s", state ? state : "");
+    arg(report_android);
+    hslabs_result result = answer(0, outcome);
+    if (result != HSLABS_OK) return result;
+    open_clients++;
+    *client = the_client;
+    return HSLABS_OK;
+}
+
+void hslabs_close_client(hslabs_client *client) {
+    record("close_client");
+    if (client) open_clients--;
+}
+
+int hslabs_has_account(hslabs_client *client) { return client ? 1 : 0; }
+
+hslabs_result hslabs_connect(hslabs_client *client, hslabs_outcome *outcome) {
+    (void)client;
+    record("connect");
+    return answer(1, outcome);
+}
+
+void hslabs_step(hslabs_client *client) {
+    (void)client;
+    record("step");
+}
+
+int hslabs_connection_state(hslabs_client *client, hslabs_connection *connection) {
+    if (!client) return -1;
+    memset(connection, 0, sizeof *connection);
+    connection->connected = 1;
+    connection->logged_in = 1;
+    connection->stars_loaded = 4001;
+    connection->in_transition = 1;
+    connection->star = 4002;
+    connection->quantum_star = 4003;
+    connection->lost = 1;
+    connection->lost_reason = 4004;
+    connection->lost_final = 1;
+    connection->maintenance = 1;
+    connection->reload_requested = 1;
+    snprintf(connection->lost_text, sizeof connection->lost_text, "lost for a test");
+    return 0;
+}
+
+static int account_call(const char *name, const char *state, const char *code, int (*stop)(void *), void *context,
+                        char *error, int error_size) {
+    record(name);
+    snprintf(last.text, sizeof last.text, "%s|%s", state ? state : "", code ? code : "");
+    stopped = stop && stop(context) ? 1 : 0;
+    if (stopped) {
+        snprintf(error, (size_t)error_size, "stopped");
+        return -1;
+    }
+    if (next_result != HSLABS_PLANNED) {
+        snprintf(error, (size_t)error_size, "%s", next_reason);
+        return -1;
+    }
+    return 0;
+}
+
+int hslabs_link_device(const char *state, const char *code, int (*stop)(void *context), void *context, char *error,
+                       int error_size) {
+    return account_call("link_device", state, code, stop, context, error, error_size);
+}
+
+int hslabs_create_account(const char *state, int (*stop)(void *context), void *context, char *error, int error_size) {
+    return account_call("create_account", state, "", stop, context, error, error_size);
+}
+
+int hslabs_fake_stopped(void) { return stopped; }
+
+void hslabs_set_log(void (*sink)(const char *line, int from_client, void *context), void *context) {
+    log_sink = sink;
+    log_context = context;
+}
+
+void hslabs_fake_log(const char *line, int from_client) {
+    if (log_sink) log_sink(line, from_client, log_context);
+}
+
+void hslabs_set_send_gate(int (*gate)(const hslabs_message *message, void *context), void *context) {
+    send_gate = gate;
+    gate_context = context;
+}
+
+int hslabs_fake_gate(int type, const char *name, const char *command, int target) {
+    if (!send_gate) return -1;
+    hslabs_message message = {type, name, command, target};
+    return send_gate(&message, gate_context);
+}
+
+/* ---- Orders with more than numbers ---- */
+
+hslabs_result hslabs_set_miner_program(hslabs_client *client, int miner, const int *sectors, int count, int send,
+                                       hslabs_outcome *outcome) {
+    (void)client;
+    record("set_miner_program");
+    arg(miner);
+    arg(count);
+    for (int i = 0; i < 2 * count; i++) arg(sectors[i]);
+    return answer(send, outcome);
+}
+
+int hslabs_designs_for_ship(hslabs_client *client, int ship, int *designs, int capacity) {
+    if (!client) return -1;
+    record("designs_for_ship");
+    arg(ship);
+    arg(capacity);
+    if (capacity >= 2) {
+        designs[0] = 6001;
+        designs[1] = 6002;
+    }
+    return 2;
+}
+
+int hslabs_quantum_star_jump_cost(hslabs_client *client, int ship, int red_star_level) {
+    record("quantum_star_jump_cost");
+    arg(ship);
+    arg(red_star_level);
+    return client && ship >= 0 ? 6100 : -1;
+}
+
+/* ---- Views: one star of one ship and one object, one player, one design ---- */
+
+struct hslabs_star_view {
+    int freed;
+};
+struct hslabs_designs_view {
+    int freed;
+};
+static struct hslabs_star_view the_star;
+static struct hslabs_designs_view the_designs;
+
+hslabs_result hslabs_read_star(hslabs_client *client, hslabs_star_view **view) {
+    *view = NULL;
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    *view = &the_star;
+    return HSLABS_OK;
+}
+
+void hslabs_free_star(hslabs_star_view *view) { (void)view; }
+
+void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
+    (void)view;
+    *star = (hslabs_star){5001, 2, 5002, 5003, 1, 1, 1};
+}
+
+static int one(int index) { return index == 0 ? 0 : -1; }
+
+int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *out) {
+    (void)view;
+    if (one(sector)) return -1;
+    *out = (hslabs_sector){5101, 5102, 5103, 5104, 1, 1, 5105, 5106};
+    return 0;
+}
+
+int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
+    (void)view;
+    if (one(ship)) return -1;
+    memset(out, 0, sizeof *out);
+    out->id = 5201;
+    out->owner = 5202;
+    snprintf(out->type, sizeof out->type, "Transport");
+    out->level = 5203;
+    out->drone = 1;
+    out->x = 5204;
+    out->y = 5205;
+    out->hp = 5206;
+    out->max_hp = 5207;
+    out->docked_at = 5208;
+    out->travelling = 1;
+    out->preparing_to_depart = 1;
+    out->waypoint_count = 1;
+    out->cargo_count = 1;
+    out->module_count = 1;
+    out->miner = 1;
+    out->wears_count = 1;
+    return 0;
+}
+
+int hslabs_star_ship_waypoint(const hslabs_star_view *view, int ship, int index, hslabs_waypoint *out) {
+    (void)view;
+    if (one(ship) || one(index)) return -1;
+    *out = (hslabs_waypoint){5301, 5302, 5303};
+    return 0;
+}
+
+static void shipment(hslabs_shipment *out, int base) {
+    *out = (hslabs_shipment){base, base + 1, base + 2, base + 3, 1, base + 4, base + 5};
+}
+
+int hslabs_star_ship_cargo(const hslabs_star_view *view, int ship, int index, hslabs_shipment *out) {
+    (void)view;
+    if (one(ship) || one(index)) return -1;
+    shipment(out, 5401);
+    return 0;
+}
+
+int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, hslabs_module *out) {
+    (void)view;
+    if (one(ship) || one(index)) return -1;
+    memset(out, 0, sizeof *out);
+    snprintf(out->type, sizeof out->type, "MiningBoost");
+    out->slot = 5501;
+    out->level = 5502;
+    out->cooldown_ticks = 5503;
+    out->active_ticks = 5504;
+    out->ready = 1;
+    snprintf(out->not_ready, sizeof out->not_ready, "not ready for a test");
+    snprintf(out->not_ready_id, sizeof out->not_ready_id, "TID_TEST");
+    return 0;
+}
+
+int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner *out) {
+    (void)view;
+    if (one(ship)) return -1;
+    *out = (hslabs_miner){1, 5601, 5602, 5603, 5604, 5605, 1, 5606};
+    return 0;
+}
+
+int hslabs_star_ship_program(const hslabs_star_view *view, int ship, int index, int *q, int *r) {
+    (void)view;
+    if (one(ship) || one(index)) return -1;
+    *q = 5607;
+    *r = 5608;
+    return 0;
+}
+
+int hslabs_star_ship_wears(const hslabs_star_view *view, int ship, int index, int *design) {
+    (void)view;
+    if (one(ship) || one(index)) return -1;
+    *design = 5609;
+    return 0;
+}
+
+int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *out) {
+    (void)view;
+    if (one(object)) return -1;
+    memset(out, 0, sizeof *out);
+    out->id = 5701;
+    out->owner = 5702;
+    snprintf(out->object_class, sizeof out->object_class, "LogicSpaceBuilding");
+    snprintf(out->type, sizeof out->type, "ResearchStation");
+    out->x = 5703;
+    out->y = 5704;
+    out->shipment_count = 1;
+    out->stores_artifacts = 1;
+    out->stored_count = 1;
+    out->under_construction = 1;
+    out->warp_lane = 1;
+    out->lane_linked_to = 5705;
+    out->lane_last_linked_to = 5706;
+    out->lane_activation_ticks = 5707;
+    out->research_station = 1;
+    out->research_count = 1;
+    return 0;
+}
+
+int hslabs_star_object_shipment(const hslabs_star_view *view, int object, int index, hslabs_shipment *out) {
+    (void)view;
+    if (one(object) || one(index)) return -1;
+    shipment(out, 5711);
+    return 0;
+}
+
+int hslabs_star_object_stored(const hslabs_star_view *view, int object, int index, hslabs_stored_artifact *out) {
+    (void)view;
+    if (one(object) || one(index)) return -1;
+    out->position = 5721;
+    out->locked = 1;
+    shipment(&out->artifact, 5722);
+    return 0;
+}
+
+int hslabs_star_object_research(const hslabs_star_view *view, int object, int index, hslabs_research_slot *out) {
+    (void)view;
+    if (one(object) || one(index)) return -1;
+    memset(out, 0, sizeof *out);
+    out->slot = 5731;
+    out->has_artifact = 1;
+    shipment(&out->artifact, 5732);
+    out->ticks_left = 5738;
+    out->under_research = 1;
+    out->ready_to_collect = 1;
+    return 0;
+}
+
+hslabs_result hslabs_read_player(hslabs_client *client, hslabs_player *player) {
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    *player = (hslabs_player){5801, 5802, 5803, 5804};
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_read_designs(hslabs_client *client, hslabs_designs_view **designs) {
+    *designs = NULL;
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    *designs = &the_designs;
+    return HSLABS_OK;
+}
+
+void hslabs_free_designs(hslabs_designs_view *designs) { (void)designs; }
+
+int hslabs_designs_count(const hslabs_designs_view *designs) { return designs ? 1 : 0; }
+
+int hslabs_designs_design(const hslabs_designs_view *designs, int design, hslabs_design *out) {
+    (void)designs;
+    if (one(design)) return -1;
+    memset(out, 0, sizeof *out);
+    out->index = 5901;
+    snprintf(out->name, sizeof out->name, " Mining ");
+    snprintf(out->ship_type, sizeof out->ship_type, "Miner");
+    out->module_count = 1;
+    return 0;
+}
+
+int hslabs_designs_module(const hslabs_designs_view *designs, int design, int index, hslabs_design_module *out) {
+    (void)designs;
+    if (one(design) || one(index)) return -1;
+    memset(out, 0, sizeof *out);
+    out->slot = 5902;
+    snprintf(out->type, sizeof out->type, "HydroReplicator");
+    out->quantum_type = 5903;
+    return 0;
+}

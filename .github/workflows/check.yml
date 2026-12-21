@@ -31,5 +31,7 @@ jobs:
         run: make build
       - name: Tests
         run: make test
+      - name: Tests against the stand-in library
+        run: make test-fake
       - name: Checks
         run: make check

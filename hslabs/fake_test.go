@@ -1,0 +1,302 @@
+//go:build hslabsfake
+
+package hslabs
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"reflect"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// The package's own copying, against the stand-in library (make test-fake): each order's fields reach the C function
+// in its order, and each C view field reaches its Go field.
+
+func openFake(t *testing.T) *Client {
+	t.Helper()
+	fakeAnswer(resultOK, "", "")
+	client, err := Open("state")
+	if err != nil {
+		t.Fatalf("Open = %v, want nil", err)
+	}
+	t.Cleanup(client.Close)
+	return client
+}
+
+func TestEachOrderPassesItsFieldsInTheCAPIsOrder(t *testing.T) {
+	client := openFake(t)
+	for _, tc := range []struct {
+		order Order
+		name  string
+		args  []int64
+		text  string
+	}{
+		{MoveShip{Ship: 11, To: 12, DepartLater: true}, "move_ship", []int64{11, 12, 1}, ""},
+		{RemoveLastWaypoint{Ship: 13}, "remove_last_waypoint", []int64{13}, ""},
+		{DepartNow{Ship: 14}, "depart_now", []int64{14}, ""},
+		{CancelDeparture{Ship: 15}, "cancel_departure", []int64{15}, ""},
+		{ActivateModule{Ship: 16, Slot: 17}, "activate_module", []int64{16, 17, -1}, ""},
+		{ActivateModuleOn{Ship: 16, Slot: 17, Target: 18}, "activate_module", []int64{16, 17, 18}, ""},
+		{Jump{Ship: 19, Follow: true}, "jump", []int64{19, 1, 0}, ""},
+		{Jump{Ship: 19, All: true}, "jump", []int64{19, 0, 1}, ""},
+		{ScanSector{Sector: Hex{Q: 20, R: 21}}, "scan_sector", []int64{20, 21}, ""},
+		{ScanSectorWith{Scanner: 22, Sector: Hex{Q: 23, R: 24}}, "scan_sector_with", []int64{22, 23, 24}, ""},
+		{FinishScanNow{Scanner: 25}, "finish_scan_now", []int64{25}, ""},
+		{ClaimResearch{Station: 26, Slot: 27}, "claim_research", []int64{26, 27}, ""},
+		{ClaimAllResearch{Station: 28}, "claim_research", []int64{28, -1}, ""},
+		{FinishResearchNow{Station: 29, Slot: 30}, "finish_research_now", []int64{29, 30}, ""},
+		{FinishAllResearchNow{Station: 31}, "finish_all_research_now", []int64{31}, ""},
+		{SalvageResearch{Station: 32, Slot: 33}, "salvage_research", []int64{32, 33}, ""},
+		{SalvageShipArtifacts{Station: 34}, "salvage_ship_artifacts", []int64{34}, ""},
+		{SwapResearch{Station: 35, Slot: 36, With: 37}, "swap_research", []int64{35, 36, 37}, ""},
+		{LinkWarpLanes{Hub: 38, To: 39}, "link_warp_lanes", []int64{38, 39}, ""},
+		{UnlinkWarpLane{Hub: 40}, "unlink_warp_lane", []int64{40}, ""},
+		{RelinkAllWarpLanes{}, "relink_all_warp_lanes", nil, ""},
+		{RefitFromDesign{Ship: 41, Design: 42}, "refit_from_design", []int64{41, 42}, ""},
+		{LinkWeapon{Ship: 43, Slot: 44, To: 45}, "link_weapon", []int64{43, 44, 45}, ""},
+		{UnlinkWeapon{Ship: 46, Slot: 47}, "unlink_weapon", []int64{46, 47}, ""},
+		{UpgradeBuilding{Building: 48}, "upgrade_building", []int64{48}, ""},
+		{FinishConstructionNow{Building: 49}, "finish_construction_now", []int64{49}, ""},
+		{CancelConstruction{Building: 50}, "cancel_construction", []int64{50}, ""},
+		{RepairShipNow{Ship: 51}, "repair_ship_now", []int64{51}, ""},
+		{LoadShipment{Transport: 52, Shipment: 53}, "load_shipment", []int64{52, 53}, ""},
+		{UnloadShipment{Transport: 54, Shipment: 55}, "unload_shipment", []int64{54, 55}, ""},
+		{LoadAllShipments{Transport: 56, Sort: SortRewardDescending}, "load_all_shipments", []int64{56, 3}, ""},
+		{LoadSimilarShipments{Transport: 57, Sort: SortDistanceDescending}, "load_similar_shipments", []int64{57, 1}, ""},
+		{UnloadAllShipments{Transport: 58}, "unload_all_shipments", []int64{58}, ""},
+		{LoadArtifact{Storage: 59, Artifact: 60}, "load_artifact", []int64{59, 60, -1}, ""},
+		{LoadArtifactOnto{Storage: 61, Artifact: 62, Transport: 63}, "load_artifact", []int64{61, 62, 63}, ""},
+		{UnloadArtifact{Storage: 64, Artifact: 65}, "unload_artifact", []int64{64, 65, -1}, ""},
+		{UnloadArtifactFrom{Storage: 66, Artifact: 67, Transport: 68}, "unload_artifact", []int64{66, 67, 68}, ""},
+		{DepositTransferHydrogen{Station: 69}, "deposit_transfer_hydrogen", []int64{69}, ""},
+		{SetQuantumTransfer{Station: 70, On: true}, "set_quantum_transfer", []int64{70, 1}, ""},
+		{SwapStoredArtifacts{Storage: 71, Artifact: 72, With: 73}, "swap_stored_artifacts", []int64{71, 72, 73}, ""},
+		{LockStoredArtifact{Storage: 74, Artifact: 75, Locked: true}, "lock_stored_artifact", []int64{74, 75, 1}, ""},
+		{VisitStar{Star: 9000000001}, "visit_star", []int64{9000000001}, ""},
+		{SetMinerProgram{Miner: 76, Sectors: []Hex{{77, 78}, {79, 80}}}, "set_miner_program", []int64{76, 2, 77, 78, 79, 80}, ""},
+		{SetMinerProgram{Miner: 76}, "set_miner_program", []int64{76, 0}, ""},
+		{BuyBuilding{Type: "ShortRangeScanner", At: Point{81, 82}}, "buy_building", []int64{81, 82, 0, 0, 0}, "ShortRangeScanner"},
+		{BuyBuildingPair{Type: "WarpLaneHub", At: Point{83, 84}, Second: Point{85, 86}}, "buy_building", []int64{83, 84, 1, 85, 86}, "WarpLaneHub"},
+	} {
+		for _, send := range []bool{false, true} {
+			var err error
+			if send {
+				_, err = client.Send(tc.order)
+			} else {
+				_, err = client.Plan(tc.order)
+			}
+			if err != nil {
+				t.Errorf("%T (send %v) = %v, want nil", tc.order, send, err)
+			}
+			got := fakeLast()
+			want := fakeCall{name: tc.name, args: tc.args, text: tc.text, send: send}
+			if got.name != want.name || !slices.Equal(got.args, want.args) || got.text != want.text || got.send != want.send {
+				t.Errorf("%+v (send %v): got %+v, want %+v", tc.order, send, got, want)
+			}
+		}
+	}
+}
+
+func TestAnOutcomeCopiesEachField(t *testing.T) {
+	client := openFake(t)
+	got, err := client.Plan(Jump{Ship: 1})
+	if err != nil {
+		t.Fatalf("Plan = %v, want nil", err)
+	}
+	want := Outcome{
+		HydrogenFP3: 1001, Ships: 1002, VisitsTarget: true, TargetStar: 1003, Credits: 1004, Crystals: 1005,
+		Seconds: 1006, Scanner: 1007,
+	}
+	if got != want {
+		t.Errorf("outcome = %+v, want %+v", got, want)
+	}
+}
+
+func TestEachResultGivesItsError(t *testing.T) {
+	client := openFake(t)
+	defer fakeAnswer(resultOK, "", "")
+	for _, tc := range []struct {
+		r    result
+		want error
+	}{
+		{resultNotFound, ErrNotFound},
+		{resultNoStar, ErrNoStar},
+		{resultNotSent, ErrNotSent},
+	} {
+		fakeAnswer(tc.r, "why", "")
+		if _, err := client.Send(DepartNow{Ship: 1}); !errors.Is(err, tc.want) {
+			t.Errorf("Send with result %d = %v, want %v", tc.r, err, tc.want)
+		}
+	}
+	fakeAnswer(resultRefused, "not enough hydrogen", "TID_NOT_ENOUGH")
+	_, err := client.Plan(DepartNow{Ship: 1})
+	var refused *RefusedError
+	if !errors.As(err, &refused) || refused.Reason != "not enough hydrogen" || refused.ReasonID != "TID_NOT_ENOUGH" {
+		t.Errorf("Plan refused = %v, want a *RefusedError with the reason and its id", err)
+	}
+	fakeAnswer(resultNotFound, "", "")
+	if err := client.Connect(); !errors.Is(err, ErrNoAccount) {
+		t.Errorf("Connect with no account = %v, want ErrNoAccount", err)
+	}
+	fakeAnswer(resultNoStar, "", "")
+	if _, err := client.ReadStar(); !errors.Is(err, ErrNoStar) {
+		t.Errorf("ReadStar in no star = %v, want ErrNoStar", err)
+	}
+}
+
+func TestReadStarCopiesEveryField(t *testing.T) {
+	client := openFake(t)
+	got, err := client.ReadStar()
+	if err != nil {
+		t.Fatalf("ReadStar = %v, want nil", err)
+	}
+	shipment := func(base int) Shipment {
+		return Shipment{
+			ID: ShipmentID(base), Destination: ObjectID(base + 1), Reward: base + 2, Slots: base + 3,
+			Relic: true, ArtifactLevel: base + 4, PickupRestrictedTo: PlayerID(base + 5),
+		}
+	}
+	researched := shipment(5732)
+	want := &Star{
+		ID: 5001, Type: WhiteStar, Owner: 5002, Subtick: 5003,
+		Ships: []Ship{{
+			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, Position: Point{5204, 5205},
+			HP: 5206, MaxHP: 5207, DockedAt: 5208, Travelling: true, PreparingToDepart: true,
+			Route: []Waypoint{{Object: 5301, Position: Point{5302, 5303}}},
+			Cargo: []Shipment{shipment(5401)},
+			Modules: []Module{{
+				Type: "MiningBoost", Slot: 5501, Level: 5502, CooldownTicks: 5503, ActiveTicks: 5504,
+				Ready: true, NotReady: "not ready for a test", NotReadyID: "TID_TEST",
+			}},
+			Miner: &Miner{
+				Mining: true, MiningSector: Hex{5601, 5602}, TargetField: 5603, HydrogenFP3: 5604,
+				CapacityFP3: 5605, Program: []Hex{{5607, 5608}}, ProgramLength: 5606,
+			},
+			Wears: []int{5609},
+		}},
+		Objects: []Object{{
+			ID: 5701, Owner: 5702, Class: "LogicSpaceBuilding", Type: "ResearchStation", Position: Point{5703, 5704},
+			Shipments: []Shipment{shipment(5711)},
+			Storage:   []StoredArtifact{{Position: 5721, Locked: true, Artifact: shipment(5722)}},
+			Stores:    true, UnderConstruction: true,
+			Lane: &Lane{LinkedTo: 5705, LastLinkedTo: 5706, ActivationTicksLeft: 5707},
+			Research: []ResearchSlot{{
+				Slot: 5731, Artifact: &researched, TicksLeft: 5738, UnderResearch: true,
+				ReadyToCollect: true,
+			}},
+			ResearchStation: true,
+		}},
+		Sectors: []Sector{{
+			Hex: Hex{5101, 5102}, Center: Point{5103, 5104}, Explored: true, Cerberus: true,
+			ScannedBy: 5105, ScanSecondsLeft: 5106,
+		}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ReadStar:\n got %+v\nwant %+v", *got, *want)
+	}
+}
+
+func TestThePlayerDesignsAndStateCopyEveryField(t *testing.T) {
+	client := openFake(t)
+	player, err := client.ReadPlayer()
+	if err != nil || *player != (Player{ID: 5801, HomeStar: 5802, Credits: 5803, HydrogenFP3: 5804}) {
+		t.Errorf("ReadPlayer = %+v, %v", player, err)
+	}
+	designs, err := client.ReadDesigns()
+	wantDesigns := []Design{{
+		Index: 5901, Name: " Mining ", ShipType: "Miner",
+		Modules: []DesignModule{{Slot: 5902, Type: "HydroReplicator", QuantumType: 5903}},
+	}}
+	if err != nil || !reflect.DeepEqual(designs, wantDesigns) {
+		t.Errorf("ReadDesigns = %+v, %v, want %+v", designs, err, wantDesigns)
+	}
+	offered, err := client.Designs(91)
+	if err != nil || !slices.Equal(offered, []int{6001, 6002}) || fakeLast().args[0] != 91 {
+		t.Errorf("Designs(91) = %v, %v, want [6001 6002] for ship 91", offered, err)
+	}
+	cost, err := client.QuantumStarJumpCost(92, 12)
+	if err != nil || cost != 6100 || !slices.Equal(fakeLast().args, []int64{92, 12}) {
+		t.Errorf("QuantumStarJumpCost(92, 12) = %d, %v, want 6100 for ship 92 at level 12", cost, err)
+	}
+	if _, err := client.QuantumStarJumpCost(-1, 12); !errors.Is(err, ErrNotFound) {
+		t.Errorf("QuantumStarJumpCost of no ship = %v, want ErrNotFound", err)
+	}
+	wantState := Connection{
+		Connected: true, LoggedIn: true, StarsLoaded: 4001, InTransition: true, Star: 4002,
+		QuantumStar: 4003, Lost: true, LostReason: 4004, LostFinal: true, Maintenance: true, ReloadRequested: true,
+		LostText: "lost for a test",
+	}
+	if got := client.State(); got != wantState {
+		t.Errorf("State = %+v, want %+v", got, wantState)
+	}
+}
+
+func TestOpenPassesItsStateAndOptions(t *testing.T) {
+	var lines []string
+	var mu sync.Mutex
+	logger := slog.New(slog.NewTextHandler(writerFunc(func(p []byte) {
+		mu.Lock()
+		lines = append(lines, string(p))
+		mu.Unlock()
+	}), nil))
+	var seen []Message
+	gate := func(m Message) bool { seen = append(seen, m); return m.Command != "Refused" }
+	fakeAnswer(resultOK, "", "")
+	client, err := Open("the state", ReportAndroid(), WithLogger(logger), WithSendGate(gate))
+	if err != nil {
+		t.Fatalf("Open = %v, want nil", err)
+	}
+	if got := fakeLast(); got.name != "open_client" || got.text != "the state" || !slices.Equal(got.args, []int64{1}) {
+		t.Errorf("open_client got %+v, want the state and report_android 1", got)
+	}
+	if fakeGate(7, "LogicMessageAddCommand", "Refused", 93) != 0 || fakeGate(8, "Other", "", -1) != 1 {
+		t.Error("the gate's answers did not reach the library")
+	}
+	wantSeen := []Message{
+		{Type: 7, Name: "LogicMessageAddCommand", Command: "Refused", Target: 93},
+		{Type: 8, Name: "Other", Command: "", Target: None},
+	}
+	if !reflect.DeepEqual(seen, wantSeen) {
+		t.Errorf("the gate saw %+v, want %+v", seen, wantSeen)
+	}
+	fakeLog("a line of the client", true)
+	client.Close()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(lines) != 1 || !strings.Contains(lines[0], "a line of the client") || !strings.Contains(lines[0], "client=true") {
+		t.Errorf("logged %q, want the line with client=true", lines)
+	}
+	if fakeGate(1, "", "", 0) != -1 {
+		t.Error("Close left the send gate set")
+	}
+}
+
+func TestLinkDeviceAndCreateAccountPassTheirArguments(t *testing.T) {
+	fakeAnswer(resultOK, "", "")
+	if err := LinkDevice(context.Background(), "the state", "ABCD"); err != nil {
+		t.Errorf("LinkDevice = %v, want nil", err)
+	}
+	if got := fakeLast(); got.name != "link_device" || got.text != "the state|ABCD" || fakeStopped() {
+		t.Errorf("link_device got %+v, stopped %v, want the state and code, not stopped", got, fakeStopped())
+	}
+	if err := CreateAccount(context.Background(), "another state"); err != nil {
+		t.Errorf("CreateAccount = %v, want nil", err)
+	}
+	if got := fakeLast(); got.name != "create_account" || got.text != "another state|" {
+		t.Errorf("create_account got %+v, want the state", got)
+	}
+	fakeAnswer(resultRefused, "the code is not known", "")
+	defer fakeAnswer(resultOK, "", "")
+	if err := LinkDevice(context.Background(), "the state", "WXYZ"); err == nil ||
+		err.Error() != "hslabs: the code is not known" {
+		t.Errorf("LinkDevice refused = %v, want hslabs: the code is not known", err)
+	}
+}
+
+type writerFunc func(p []byte)
+
+func (f writerFunc) Write(p []byte) (int, error) { f(p); return len(p), nil }

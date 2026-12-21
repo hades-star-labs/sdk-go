@@ -1,4 +1,7 @@
 version: "2"
+run:
+  # The tests against the stand-in library (make test-fake) are linted too.
+  build-tags: [hslabsfake]
 linters:
   default: standard
   enable:
