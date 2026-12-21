@@ -43,10 +43,14 @@ test-game: build
 	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so and csv/>"; exit 2; }
 	$(RUN) -v $(abspath $(GAME)):/game:ro -e HSLABS_GAME=/game $(IMAGE) go test -count=1 -v ./...
 
-lint: sdk
+# The container's user writes the tools, the modules and the linter's cache into .cache.
+.cache/go:
+	mkdir -p .cache/go && chmod a+rwx .cache .cache/go
+
+lint: sdk | .cache/go
 	$(TOOL) golangci-lint run ./...
 
-vuln: sdk
+vuln: sdk | .cache/go
 	$(TOOL) govulncheck ./...
 
 check: lint vuln
