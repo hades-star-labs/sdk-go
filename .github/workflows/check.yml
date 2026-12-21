@@ -1,0 +1,35 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No files of the game
+        run: tools/check-repo.sh
+      - name: No secrets
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --verbose
+
+  build:
+    # The build image is an Android userland for arm64, so the job runs on an arm64 runner. No game files: the SDK's
+    # library, the package and the examples are built, and the tests that need no game run.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build
+        run: make build
+      - name: Tests
+        run: make test
+      - name: Checks
+        run: make check
