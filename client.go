@@ -11,23 +11,18 @@ import (
 	"unsafe"
 )
 
-// Start loads the game's Android library (the user's own copy) and its name index, and starts the game's runtime on
-// the package's game thread, for the process's life. index is "" to make the index from the library (under a second),
-// or a names.tsv to read. Optional: without it, Open, LinkDevice and CreateAccount start the runtime from the game
-// folder the environment's HSLABS_GAME names, its libHs.App.Android.so. Once per process, before anything else.
-func Start(library, index string) error {
+// Start loads the game's Android library (the user's own copy) and starts the game's runtime on the package's game
+// thread, for the process's life. Optional: without it, Open,
+// LinkDevice and CreateAccount start the runtime from the game folder the environment's HSLABS_GAME names, its
+// libHs.App.Android.so. Once per process, before anything else.
+func Start(library string) error {
 	var err error
 	startOnce.Do(func() {
 		cl := C.CString(library)
 		defer C.free(unsafe.Pointer(cl))
-		var ci *C.char // NULL: the index is made from the library
-		if index != "" {
-			ci = C.CString(index)
-			defer C.free(unsafe.Pointer(ci))
-		}
 		var buf [512]C.char
 		_ = run(func() {
-			if C.hslabs_start(cl, ci, &buf[0], C.int(len(buf))) != 0 {
+			if C.hslabs_start(cl, &buf[0], C.int(len(buf))) != 0 {
 				err = errors.New("hslabs: " + C.GoString(&buf[0]))
 			}
 		})

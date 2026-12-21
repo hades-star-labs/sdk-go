@@ -11,5 +11,5 @@ All notable changes to this project are documented in this file. The format foll
   the log and the send gate, linking a device and creating an account.
 - Every call runs on one game thread kept by the package, so any goroutine may call it.
 - Linking needs only the SDK's `libhslabs.so`, and `Open` starts the runtime from the game folder `HSLABS_GAME`
-  names, so `Start` is optional; the folder needs only the game's library, as the SDK makes the name index from it.
+  names, so `Start` is optional; `Start` and the folder need only the game's library.
 - A test that the game's runtime and Go share a process, and an example that prints your star.

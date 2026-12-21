@@ -66,14 +66,14 @@ does: cgo with clang, its folder in `CGO_LDFLAGS` (`-L<folder>`), and at run tim
 build image's own entry (where the game's runtime finds ICU). `include/hslabs.h` is the SDK's header for the pinned
 release, so the module builds without the submodule.
 
-Set `HSLABS_GAME` to the folder holding the game's `libHs.App.Android.so` and `Open` starts the runtime from it,
-making the game's name index from the library; `Start` gives the library's path instead.
+Set `HSLABS_GAME` to the folder holding the game's `libHs.App.Android.so` and `Open` starts the runtime from it;
+`Start` takes the library's path instead.
 
 `examples/print_star` logs in and prints your star.
 
 ## What it is not
 
-- **Nothing of the game ships here.** No game library, symbol index, data tables, decompiled code, keys or art.
+- **Nothing of the game ships here.** No game library, data tables, decompiled code, keys or art.
 - **Not affiliated with or endorsed by** the game's developer or publisher.
 
 ## Use at your own risk
