@@ -74,7 +74,9 @@ git clone --recurse-submodules https://github.com/hades-star-labs/sdk-go
 make build                      the SDK's library, then the package and the examples into build/
 make test                       the tests that need no game
 make test-game GAME=<folder>    the tests that run the game's code, offline: nothing connects
-make check                      gofmt, go vet and the repository's own checks
+make lint                       golangci-lint (.golangci.yml)
+make vuln                       govulncheck: known vulnerabilities in the code's call paths and dependencies
+make check                      lint, vuln, go vet and the repository's own checks
 ```
 
 GAME is a folder with your copy of the game's `libHs.App.Android.so` and the data tables in `csv/`; the SDK's

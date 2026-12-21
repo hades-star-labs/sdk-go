@@ -48,9 +48,7 @@ func TestAClosedClientReturnsErrClosed(t *testing.T) {
 	if _, err := c.ReadStar(); !errors.Is(err, ErrClosed) {
 		t.Errorf("ReadStar on a closed client = %v, want ErrClosed", err)
 	}
-	if err := c.Close(); err != nil {
-		t.Errorf("Close on a closed client = %v, want nil", err)
-	}
+	c.Close() // closing a closed client does nothing
 }
 
 func TestLinkDeviceReturnsAtOnceWhenTheContextIsDone(t *testing.T) {
@@ -182,7 +180,5 @@ func TestOpenTakesALoggerAndASendGate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open = %v, want nil", err)
 	}
-	if err := client.Close(); err != nil {
-		t.Fatalf("Close = %v, want nil", err)
-	}
+	client.Close()
 }

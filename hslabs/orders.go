@@ -197,10 +197,9 @@ func (x UnlinkWarpLane) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome
 }
 
 // RelinkAllWarpLanes relinks every lapsed warp lane of the star's.
-type RelinkAllWarpLanes struct {
-}
+type RelinkAllWarpLanes struct{}
 
-func (_ RelinkAllWarpLanes) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+func (RelinkAllWarpLanes) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
 	return C.hslabs_relink_all_warp_lanes(c, send, o)
 }
 

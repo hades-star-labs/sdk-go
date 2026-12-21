@@ -4,7 +4,12 @@
 #   make build                 the SDK's library, then the package and the examples
 #   make test                  the tests that need no game
 #   make test-game GAME=<dir>  the tests that run the game's code, offline: nothing connects
-#   make check                 go vet, gofmt, include/hslabs.h against the SDK's, and the repository's own checks
+#   make lint                  golangci-lint (.golangci.yml), on the package and the examples
+#   make vuln                  govulncheck: known vulnerabilities in the code's call paths and its dependencies
+#   make check                 lint, vuln, go vet, include/hslabs.h against the SDK's, and the repository's own checks
+#
+# The tools are pinned in tools/go/go.mod; lint and vuln are the only targets given the network, to fetch them and the
+# vulnerability database, into .cache/.
 IMAGE := hslabs/go:local
 GAME  ?=
 # The SDK's libhslabs.so, built in third_party/sdk/build: linked from there and found there at run time, beside the
@@ -14,8 +19,11 @@ GOENV := -e CGO_ENABLED=1 -e CC=clang -e CXX=clang++ -e CGO_LDFLAGS=-L$(SDKLIB) 
 	-e LD_LIBRARY_PATH=$(SDKLIB):/data/data/com.termux/files/usr/lib \
 	-e GOCACHE=/tmp/go/cache -e GOPATH=/tmp/go/path -e GOFLAGS=-buildvcs=false -e TMPDIR=/tmp
 RUN   := docker run --rm --platform linux/arm64 --network none --tmpfs /tmp:exec $(GOENV) -v $(CURDIR):/src -w /src
+TOOLENV := $(GOENV) -e GOMODCACHE=/src/.cache/go/mod -e GOLANGCI_LINT_CACHE=/src/.cache/go/lint
+TOOL  := docker run --rm --platform linux/arm64 --tmpfs /tmp:exec $(TOOLENV) -v $(CURDIR):/src -w /src $(IMAGE) \
+	go tool -modfile=tools/go/go.mod
 
-.PHONY: image sdk build test test-game check
+.PHONY: image sdk build test test-game lint vuln check
 
 image:
 	$(MAKE) -C third_party/sdk image
@@ -35,8 +43,13 @@ test-game: build
 	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so and csv/>"; exit 2; }
 	$(RUN) -v $(abspath $(GAME)):/game:ro -e HSLABS_GAME=/game $(IMAGE) go test -count=1 -v ./...
 
-check: image
-	$(RUN) $(IMAGE) sh -c 'out=$$(gofmt -l hslabs examples); test -z "$$out" || { echo "$$out"; exit 1; }'
+lint: sdk
+	$(TOOL) golangci-lint run ./...
+
+vuln: sdk
+	$(TOOL) govulncheck ./...
+
+check: lint vuln
 	$(RUN) $(IMAGE) go vet ./...
 	cmp include/hslabs.h third_party/sdk/include/hslabs.h || { echo "include/hslabs.h differs from the SDK's: copy it"; exit 1; }
 	tools/check-repo.sh

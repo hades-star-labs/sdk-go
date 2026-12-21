@@ -170,9 +170,11 @@ type Player struct {
 }
 
 func shipmentOf(s *C.hslabs_shipment) Shipment {
-	return Shipment{ID: ShipmentID(s.id), Destination: ObjectID(s.destination), Reward: int(s.reward),
+	return Shipment{
+		ID: ShipmentID(s.id), Destination: ObjectID(s.destination), Reward: int(s.reward),
 		Slots: int(s.slots), Relic: s.relic != 0, ArtifactLevel: int(s.artifact_level),
-		PickupRestrictedTo: PlayerID(s.pickup_restricted_to)}
+		PickupRestrictedTo: PlayerID(s.pickup_restricted_to),
+	}
 }
 
 // ReadStar reads the star the client is in. It returns ErrNoStar when the client is in none.
@@ -200,8 +202,10 @@ func (c *Client) ReadStar() (*Star, error) {
 func readStar(view *C.hslabs_star_view) *Star {
 	var info C.hslabs_star
 	C.hslabs_star_info(view, &info)
-	star := &Star{ID: StarID(info.id), Type: StarType(info._type), Owner: PlayerID(info.owner),
-		Subtick: int(info.subtick)}
+	star := &Star{
+		ID: StarID(info.id), Type: StarType(info._type), Owner: PlayerID(info.owner),
+		Subtick: int(info.subtick),
+	}
 	for i := C.int(0); i < info.ship_count; i++ {
 		var s C.hslabs_ship
 		if C.hslabs_star_ship(view, i, &s) != 0 {
@@ -214,8 +218,10 @@ func readStar(view *C.hslabs_star_view) *Star {
 		if C.hslabs_star_object(view, i, &o) != 0 {
 			continue
 		}
-		object := Object{ID: ObjectID(o.id), Owner: PlayerID(o.owner), Class: C.GoString(&o.object_class[0]),
-			Type: C.GoString(&o._type[0]), Position: Point{int(o.x), int(o.y)}, Stores: o.stores_artifacts != 0}
+		object := Object{
+			ID: ObjectID(o.id), Owner: PlayerID(o.owner), Class: C.GoString(&o.object_class[0]),
+			Type: C.GoString(&o._type[0]), Position: Point{int(o.x), int(o.y)}, Stores: o.stores_artifacts != 0,
+		}
 		for j := C.int(0); j < o.shipment_count; j++ {
 			var sh C.hslabs_shipment
 			if C.hslabs_star_object_shipment(view, i, j, &sh) == 0 {
@@ -223,8 +229,10 @@ func readStar(view *C.hslabs_star_view) *Star {
 			}
 		}
 		if o.warp_lane != 0 {
-			object.Lane = &Lane{LinkedTo: ObjectID(o.lane_linked_to), LastLinkedTo: ObjectID(o.lane_last_linked_to),
-				ActivationTicksLeft: int(o.lane_activation_ticks)}
+			object.Lane = &Lane{
+				LinkedTo: ObjectID(o.lane_linked_to), LastLinkedTo: ObjectID(o.lane_last_linked_to),
+				ActivationTicksLeft: int(o.lane_activation_ticks),
+			}
 		}
 		object.UnderConstruction = o.under_construction != 0
 		object.ResearchStation = o.research_station != 0
@@ -233,8 +241,10 @@ func readStar(view *C.hslabs_star_view) *Star {
 			if C.hslabs_star_object_research(view, i, j, &rs) != 0 {
 				continue
 			}
-			slot := ResearchSlot{Slot: int(rs.slot), TicksLeft: int(rs.ticks_left), UnderResearch: rs.under_research != 0,
-				ReadyToCollect: rs.ready_to_collect != 0}
+			slot := ResearchSlot{
+				Slot: int(rs.slot), TicksLeft: int(rs.ticks_left), UnderResearch: rs.under_research != 0,
+				ReadyToCollect: rs.ready_to_collect != 0,
+			}
 			if rs.has_artifact != 0 {
 				artifact := shipmentOf(&rs.artifact)
 				slot.Artifact = &artifact
@@ -244,8 +254,10 @@ func readStar(view *C.hslabs_star_view) *Star {
 		for j := C.int(0); j < o.stored_count; j++ {
 			var st C.hslabs_stored_artifact
 			if C.hslabs_star_object_stored(view, i, j, &st) == 0 {
-				object.Storage = append(object.Storage, StoredArtifact{Position: int(st.position),
-					Locked: st.locked != 0, Artifact: shipmentOf(&st.artifact)})
+				object.Storage = append(object.Storage, StoredArtifact{
+					Position: int(st.position),
+					Locked:   st.locked != 0, Artifact: shipmentOf(&st.artifact),
+				})
 			}
 		}
 		star.Objects = append(star.Objects, object)
@@ -253,18 +265,22 @@ func readStar(view *C.hslabs_star_view) *Star {
 	for i := C.int(0); i < info.sector_count; i++ {
 		var s C.hslabs_sector
 		if C.hslabs_star_sector(view, i, &s) == 0 {
-			star.Sectors = append(star.Sectors, Sector{Hex: Hex{int(s.q), int(s.r)}, Center: Point{int(s.x), int(s.y)},
+			star.Sectors = append(star.Sectors, Sector{
+				Hex: Hex{int(s.q), int(s.r)}, Center: Point{int(s.x), int(s.y)},
 				Explored: s.explored != 0, Cerberus: s.cerberus != 0, ScannedBy: ObjectID(s.scanned_by),
-				ScanSecondsLeft: int(s.scan_seconds_left)})
+				ScanSecondsLeft: int(s.scan_seconds_left),
+			})
 		}
 	}
 	return star
 }
 
 func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
-	ship := Ship{ID: ObjectID(s.id), Owner: PlayerID(s.owner), Type: C.GoString(&s._type[0]), Level: int(s.level),
+	ship := Ship{
+		ID: ObjectID(s.id), Owner: PlayerID(s.owner), Type: C.GoString(&s._type[0]), Level: int(s.level),
 		Drone: s.drone != 0, Position: Point{int(s.x), int(s.y)}, HP: int(s.hp), MaxHP: int(s.max_hp),
-		DockedAt: ObjectID(s.docked_at), Travelling: s.travelling != 0, PreparingToDepart: s.preparing_to_depart != 0}
+		DockedAt: ObjectID(s.docked_at), Travelling: s.travelling != 0, PreparingToDepart: s.preparing_to_depart != 0,
+	}
 	for j := C.int(0); j < s.waypoint_count; j++ {
 		var w C.hslabs_waypoint
 		if C.hslabs_star_ship_waypoint(view, i, j, &w) == 0 {
@@ -280,9 +296,11 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 	for j := C.int(0); j < s.module_count; j++ {
 		var m C.hslabs_module
 		if C.hslabs_star_ship_module(view, i, j, &m) == 0 {
-			ship.Modules = append(ship.Modules, Module{Type: C.GoString(&m._type[0]), Slot: int(m.slot),
+			ship.Modules = append(ship.Modules, Module{
+				Type: C.GoString(&m._type[0]), Slot: int(m.slot),
 				Level: int(m.level), CooldownTicks: int(m.cooldown_ticks), ActiveTicks: int(m.active_ticks),
-				Ready: m.ready != 0, NotReady: C.GoString(&m.not_ready[0]), NotReadyID: C.GoString(&m.not_ready_id[0])})
+				Ready: m.ready != 0, NotReady: C.GoString(&m.not_ready[0]), NotReadyID: C.GoString(&m.not_ready_id[0]),
+			})
 		}
 	}
 	for j := C.int(0); j < s.wears_count; j++ {
@@ -293,8 +311,10 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 	}
 	var mi C.hslabs_miner
 	if s.miner != 0 && C.hslabs_star_ship_miner(view, i, &mi) == 0 {
-		miner := &Miner{Mining: mi.mining != 0, TargetField: ObjectID(mi.target_field),
-			HydrogenFP3: int(mi.hydrogen_fp3), CapacityFP3: int(mi.capacity_fp3), ProgramLength: int(mi.program_length)}
+		miner := &Miner{
+			Mining: mi.mining != 0, TargetField: ObjectID(mi.target_field),
+			HydrogenFP3: int(mi.hydrogen_fp3), CapacityFP3: int(mi.capacity_fp3), ProgramLength: int(mi.program_length),
+		}
 		if miner.Mining {
 			miner.MiningSector = Hex{int(mi.mining_q), int(mi.mining_r)}
 		}
@@ -320,8 +340,10 @@ func (c *Client) ReadPlayer() (*Player, error) {
 	if err := errorOf(result(r), "", ""); err != nil {
 		return nil, err
 	}
-	return &Player{ID: PlayerID(p.id), HomeStar: StarID(p.home_star), Credits: int(p.credits),
-		HydrogenFP3: int(p.hydrogen_fp3)}, nil
+	return &Player{
+		ID: PlayerID(p.id), HomeStar: StarID(p.home_star), Credits: int(p.credits),
+		HydrogenFP3: int(p.hydrogen_fp3),
+	}, nil
 }
 
 // ReadDesigns reads the player's saved designs, in the library's order. It returns ErrNoStar when the client is in
@@ -350,8 +372,10 @@ func (c *Client) ReadDesigns() ([]Design, error) {
 			for j := C.int(0); j < d.module_count; j++ {
 				var m C.hslabs_design_module
 				if C.hslabs_designs_module(view, i, j, &m) == 0 {
-					design.Modules = append(design.Modules, DesignModule{Slot: int(m.slot), Type: C.GoString(&m._type[0]),
-						QuantumType: int(m.quantum_type)})
+					design.Modules = append(design.Modules, DesignModule{
+						Slot: int(m.slot), Type: C.GoString(&m._type[0]),
+						QuantumType: int(m.quantum_type),
+					})
 				}
 			}
 			designs = append(designs, design)

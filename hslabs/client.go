@@ -64,9 +64,9 @@ func Open(state string, opts ...Option) (*Client, error) {
 }
 
 // Close leaves, when connected, and frees the client. Closing a closed client does nothing.
-func (c *Client) Close() error {
+func (c *Client) Close() {
 	if c.c == nil {
-		return nil
+		return
 	}
 	run(func() {
 		C.hslabs_close_client(c.c)
@@ -74,7 +74,6 @@ func (c *Client) Close() error {
 		useLog(options{})
 	})
 	c.c = nil
-	return nil
 }
 
 // HasAccount reports whether the state folder, or the environment, holds an account the client can log in with.

@@ -97,8 +97,10 @@ func hslabsGoGate(m *C.hslabs_message, _ unsafe.Pointer) C.int {
 	if gate == nil {
 		return 1
 	}
-	return cbool(gate(Message{Type: int(m._type), Name: C.GoString(m.name), Command: C.GoString(m.command),
-		Target: ObjectID(m.target)}))
+	return cbool(gate(Message{
+		Type: int(m._type), Name: C.GoString(m.name), Command: C.GoString(m.command),
+		Target: ObjectID(m.target),
+	}))
 }
 
 //export hslabsGoStop
