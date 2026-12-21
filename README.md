@@ -58,16 +58,16 @@ make test-game GAME=<folder>    the tests that run the game's code, offline: not
 make check                      gofmt, go vet and the repository's own checks
 ```
 
-GAME is a folder with your copy of the game's `libHs.App.Android.so`, the `names.tsv` the SDK's name-index makes from
-it, and the data tables in `csv/`; the SDK's getting-started guide says how to get them.
+GAME is a folder with your copy of the game's `libHs.App.Android.so` and the data tables in `csv/`; the SDK's
+getting-started guide says how to get them.
 
 In your own module, link the SDK's `libhslabs.so` (built by `make sdk` into `third_party/sdk/build`) as the Makefile
 does: cgo with clang, its folder in `CGO_LDFLAGS` (`-L<folder>`), and at run time in `LD_LIBRARY_PATH`, beside the
 build image's own entry (where the game's runtime finds ICU). `include/hslabs.h` is the SDK's header for the pinned
 release, so the module builds without the submodule.
 
-Set `HSLABS_GAME` to the game's folder (`libHs.App.Android.so` and `names.tsv`) and `Open` starts the runtime from it;
-`Start` gives the two paths instead.
+Set `HSLABS_GAME` to the folder holding the game's `libHs.App.Android.so` and `Open` starts the runtime from it,
+making the game's name index from the library; `Start` gives the library's path instead.
 
 `examples/print_star` logs in and prints your star.
 

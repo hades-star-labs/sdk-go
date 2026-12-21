@@ -1,5 +1,5 @@
 # Builds, checks and runs everything in Docker: nothing runs on the host. The game's files are the user's own, named
-# by GAME (a folder with libHs.App.Android.so, the names.tsv made from it, and the data tables in csv/).
+# by GAME (a folder with libHs.App.Android.so and the data tables in csv/).
 #
 #   make build                 the SDK's library, then the package and the examples
 #   make test                  the tests that need no game
@@ -32,7 +32,7 @@ test: build
 	$(RUN) $(IMAGE) go test ./...
 
 test-game: build
-	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so, names.tsv and csv/>"; exit 2; }
+	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so and csv/>"; exit 2; }
 	$(RUN) -v $(abspath $(GAME)):/game:ro -e HSLABS_GAME=/game $(IMAGE) go test -count=1 -v ./...
 
 check: image

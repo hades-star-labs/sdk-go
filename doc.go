@@ -3,7 +3,8 @@
 // orders as the game's UI does, each through the client's own checks: an action planned (send false) says whether the
 // game would take it, what it costs, and the game's reason when not.
 //
-// The SDK runs the game's own code from the user's copy of the game, and the game's runtime runs on one thread for
+// The SDK runs the game's own code from the user's copy of the game's library, and the game's runtime runs on one
+// thread for
 // the process's life: Open starts it from the game folder HSLABS_GAME names, or Start from the paths given. The package
 // keeps that thread to itself: every function and method may be called from any
 // goroutine, and each runs on the game thread in turn.
