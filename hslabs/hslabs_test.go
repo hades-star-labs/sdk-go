@@ -116,6 +116,9 @@ func TestTheRuntimeStartsFromTheGameFolderAndSharesTheProcessWithGo(t *testing.T
 	if _, err := client.ReadStar(); !errors.Is(err, ErrNoStar) {
 		t.Errorf("ReadStar before a login = %v, want ErrNoStar", err)
 	}
+	if _, err := client.ReadDesigns(); !errors.Is(err, ErrNoStar) {
+		t.Errorf("ReadDesigns before a login = %v, want ErrNoStar", err)
+	}
 	if _, err := client.Plan(MoveShip{Ship: 1, To: 2}); !errors.Is(err, ErrNoStar) {
 		t.Errorf("Plan before a login = %v, want ErrNoStar", err)
 	}

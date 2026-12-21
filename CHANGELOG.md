@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file. The format foll
 - The Go binding of the SDK's stable C API, as package `hslabs`: the client and its connection, every action as an
   order planned or sent, the star and player views, the log (to a `*slog.Logger`) and the send gate, linking a
   device and creating an account.
+- The star view's warp lanes, buildings under construction, research slots and worn designs, and the player's saved
+  designs (`ReadDesigns`).
 - Errors as Go errors: a refusal is a `*RefusedError` with the game's reason, and the rest are `errors.Is` values.
 - Every call runs on one game thread kept by the package, so any goroutine may call it.
 - Linking needs only the SDK's `libhslabs.so`, and `Open` starts the runtime from the game folder `HSLABS_GAME`

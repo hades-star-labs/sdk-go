@@ -56,6 +56,9 @@ type Ship struct {
 	Cargo             []Shipment
 	Modules           []Module
 	Miner             *Miner // for a Miner: what it is doing; nil for other ships
+	// Wears is, for the player's own ships, the saved designs it wears module for module (the game's own check), as
+	// design indexes.
+	Wears []int
 }
 
 // Waypoint is a point of a ship's route.
@@ -108,6 +111,47 @@ type Object struct {
 	Shipments []Shipment       // offered there
 	Storage   []StoredArtifact // for a building that stores artifacts
 	Stores    bool             // a building that stores artifacts
+	// UnderConstruction is a building being built or upgraded.
+	UnderConstruction bool
+	Lane              *Lane          // for a warp lane hub: its lane; nil for other objects
+	Research          []ResearchSlot // for a research station: its slots
+	ResearchStation   bool           // a research station
+}
+
+// Lane is a warp lane hub's lane.
+type Lane struct {
+	LinkedTo     ObjectID // the hub it is linked to, or None
+	LastLinkedTo ObjectID // the hub it was last linked to, or None
+	// ActivationTicksLeft is, while its link is active, the ticks it stays so; negative once it has lapsed or before
+	// it was ever active.
+	ActivationTicksLeft int
+}
+
+// Active reports whether the lane's link is active now.
+func (l Lane) Active() bool { return l.ActivationTicksLeft > 0 }
+
+// ResearchSlot is a slot of a research station.
+type ResearchSlot struct {
+	Slot           int       // its place, as the research orders take it
+	Artifact       *Shipment // the artifact in it, or nil
+	TicksLeft      int       // the ticks its research takes still
+	UnderResearch  bool
+	ReadyToCollect bool
+}
+
+// Design is one of the player's saved designs, as the replace loadout list offers it.
+type Design struct {
+	Index    int    // its place in the player's design library, as RefitFromDesign takes it
+	Name     string // the name the player gave it, as saved
+	ShipType string // the ship's data name it is for, such as "Miner"
+	Modules  []DesignModule
+}
+
+// DesignModule is a module of a saved design.
+type DesignModule struct {
+	Slot        int    // the ship's slot it goes in
+	Type        string // the module's data name
+	QuantumType int    // the game's quantum type of the module
 }
 
 // StoredArtifact is an artifact in a building's storage.
@@ -178,6 +222,25 @@ func readStar(view *C.hslabs_star_view) *Star {
 				object.Shipments = append(object.Shipments, shipmentOf(&sh))
 			}
 		}
+		if o.warp_lane != 0 {
+			object.Lane = &Lane{LinkedTo: ObjectID(o.lane_linked_to), LastLinkedTo: ObjectID(o.lane_last_linked_to),
+				ActivationTicksLeft: int(o.lane_activation_ticks)}
+		}
+		object.UnderConstruction = o.under_construction != 0
+		object.ResearchStation = o.research_station != 0
+		for j := C.int(0); j < o.research_count; j++ {
+			var rs C.hslabs_research_slot
+			if C.hslabs_star_object_research(view, i, j, &rs) != 0 {
+				continue
+			}
+			slot := ResearchSlot{Slot: int(rs.slot), TicksLeft: int(rs.ticks_left), UnderResearch: rs.under_research != 0,
+				ReadyToCollect: rs.ready_to_collect != 0}
+			if rs.has_artifact != 0 {
+				artifact := shipmentOf(&rs.artifact)
+				slot.Artifact = &artifact
+			}
+			object.Research = append(object.Research, slot)
+		}
 		for j := C.int(0); j < o.stored_count; j++ {
 			var st C.hslabs_stored_artifact
 			if C.hslabs_star_object_stored(view, i, j, &st) == 0 {
@@ -222,6 +285,12 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 				Ready: m.ready != 0, NotReady: C.GoString(&m.not_ready[0]), NotReadyID: C.GoString(&m.not_ready_id[0])})
 		}
 	}
+	for j := C.int(0); j < s.wears_count; j++ {
+		var design C.int
+		if C.hslabs_star_ship_wears(view, i, j, &design) == 0 {
+			ship.Wears = append(ship.Wears, int(design))
+		}
+	}
 	var mi C.hslabs_miner
 	if s.miner != 0 && C.hslabs_star_ship_miner(view, i, &mi) == 0 {
 		miner := &Miner{Mining: mi.mining != 0, TargetField: ObjectID(mi.target_field),
@@ -253,6 +322,45 @@ func (c *Client) ReadPlayer() (*Player, error) {
 	}
 	return &Player{ID: PlayerID(p.id), HomeStar: StarID(p.home_star), Credits: int(p.credits),
 		HydrogenFP3: int(p.hydrogen_fp3)}, nil
+}
+
+// ReadDesigns reads the player's saved designs, in the library's order. It returns ErrNoStar when the client is in
+// no star.
+func (c *Client) ReadDesigns() ([]Design, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var designs []Design
+	var r C.hslabs_result
+	run(func() {
+		var view *C.hslabs_designs_view
+		r = C.hslabs_read_designs(c.c, &view)
+		if r != C.HSLABS_OK {
+			return
+		}
+		defer C.hslabs_free_designs(view)
+		n := C.hslabs_designs_count(view)
+		designs = make([]Design, 0, int(n))
+		for i := C.int(0); i < n; i++ {
+			var d C.hslabs_design
+			if C.hslabs_designs_design(view, i, &d) != 0 {
+				continue
+			}
+			design := Design{Index: int(d.index), Name: C.GoString(&d.name[0]), ShipType: C.GoString(&d.ship_type[0])}
+			for j := C.int(0); j < d.module_count; j++ {
+				var m C.hslabs_design_module
+				if C.hslabs_designs_module(view, i, j, &m) == 0 {
+					design.Modules = append(design.Modules, DesignModule{Slot: int(m.slot), Type: C.GoString(&m._type[0]),
+						QuantumType: int(m.quantum_type)})
+				}
+			}
+			designs = append(designs, design)
+		}
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	return designs, nil
 }
 
 // Designs gives the player's saved designs the replace loadout list offers for the ship, as indexes in the player's

@@ -49,8 +49,10 @@ The SDK's stable C API (`hslabs.h`), whole:
   `Client.Send` sends it. The SDK's `docs/actions.md` lists the button each one matches.
 - **Errors**: a refusal is a `*RefusedError` with the game's reason and text id; `ErrNoStar`, `ErrNotFound`,
   `ErrNotSent`, `ErrNoAccount` and `ErrClosed` are tested with `errors.Is`.
-- **Views**: `ReadStar` and `ReadPlayer`, copied out into plain Go structs: the star's ships with their modules,
-  cargo, routes and Miner programs, its other objects with their shipments and stored artifacts, and its sectors.
+- **Views**: `ReadStar`, `ReadPlayer` and `ReadDesigns`, copied out into plain Go structs: the star's ships with
+  their modules, cargo, routes, Miner programs and the saved designs they wear; its other objects with their
+  shipments, stored artifacts, warp lanes, research slots and construction; its sectors; and the player's saved
+  designs.
   Ids are typed (`ObjectID`, `StarID`, `PlayerID`, `ShipmentID`), and `None` is no object.
 
 The SDK's unstable tier (events, message taps, forecasts, the runtime) is C++ only and not bound. There is no call that
