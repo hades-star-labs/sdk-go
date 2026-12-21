@@ -1,0 +1,289 @@
+package hslabs
+
+// #include <hslabs.h>
+import "C"
+
+// The views: plain snapshots of what the client knows, copied out of the game at one tick. Keep them, pass them to
+// other goroutines, compare them with later ones; reading one sends nothing.
+
+// StarType is a star's kind.
+type StarType int
+
+// The kinds of star.
+const (
+	OtherStar   StarType = -1
+	YellowStar  StarType = 0
+	RedStar     StarType = 1
+	WhiteStar   StarType = 2
+	BlueStar    StarType = 3
+	QuantumStar StarType = 4 // a corporation's star
+)
+
+// Star is the star the client is in.
+type Star struct {
+	ID      StarID
+	Type    StarType
+	Owner   PlayerID // the player who owns it, or 0
+	Subtick int      // the star's clock when read
+	Ships   []Ship
+	Objects []Object
+	Sectors []Sector
+}
+
+// Sector is one hex of the star's grid, the hexes the scan and Miner orders take.
+type Sector struct {
+	Hex             Hex
+	Center          Point
+	Explored        bool     // the player has revealed it
+	Cerberus        bool     // Cerberus holds it
+	ScannedBy       ObjectID // the player's scanner revealing it now, or None
+	ScanSecondsLeft int      // when one is: the seconds until it is revealed
+}
+
+// Ship is a ship of the star, any player's.
+type Ship struct {
+	ID                ObjectID
+	Owner             PlayerID
+	Type              string // its data name, such as "Transport"
+	Level             int
+	Drone             bool
+	Position          Point
+	HP, MaxHP         int
+	DockedAt          ObjectID // the object it is docked at, or None
+	Travelling        bool
+	PreparingToDepart bool
+	Route             []Waypoint // with the orders in flight, as the game's move helper predicts it
+	Cargo             []Shipment
+	Modules           []Module
+	Miner             *Miner // for a Miner: what it is doing; nil for other ships
+}
+
+// Waypoint is a point of a ship's route.
+type Waypoint struct {
+	Object   ObjectID // the object it ends at, or None for a point in space
+	Position Point
+}
+
+// Module is a module fitted to a ship.
+type Module struct {
+	Type          string // its data name
+	Slot          int    // its slot, as ActivateModule takes it
+	Level         int    // from 0
+	CooldownTicks int
+	ActiveTicks   int
+	Ready         bool   // the player's own ships: its button can be pressed now
+	NotReady      string // why not, in the game's words when it has them
+	NotReadyID    string // the game's text id for why not (TID_...), or empty
+}
+
+// Miner is what a Miner is doing.
+type Miner struct {
+	Mining        bool
+	MiningSector  Hex      // the sector it mines in, when Mining
+	TargetField   ObjectID // the asteroid field it last made for, or None
+	HydrogenFP3   int      // aboard, in thousandths
+	CapacityFP3   int      // its hold, in thousandths
+	Program       []Hex
+	ProgramLength int // how many sectors a program of it takes
+}
+
+// Shipment is a shipment or artifact, as the trade and artifact dialogs list it.
+type Shipment struct {
+	ID                 ShipmentID
+	Destination        ObjectID // the object it is bound for, or None (an artifact)
+	Reward             int      // credits on delivery
+	Slots              int      // the hold it takes
+	Relic              bool
+	ArtifactLevel      int      // from 0; -1 for a plain shipment or a relic
+	PickupRestrictedTo PlayerID // 0 for anyone
+}
+
+// Object is a planet, moon, station, building or other object of the star that is not a ship.
+type Object struct {
+	ID        ObjectID
+	Owner     PlayerID
+	Class     string // the game's class, such as "LogicPlanet"
+	Type      string // its data name, or empty
+	Position  Point
+	Shipments []Shipment       // offered there
+	Storage   []StoredArtifact // for a building that stores artifacts
+	Stores    bool             // a building that stores artifacts
+}
+
+// StoredArtifact is an artifact in a building's storage.
+type StoredArtifact struct {
+	Position int // its place in the storage's list
+	Locked   bool
+	Artifact Shipment
+}
+
+// Player is the player logged in.
+type Player struct {
+	ID          PlayerID
+	HomeStar    StarID
+	Credits     int
+	HydrogenFP3 int // in thousandths
+}
+
+func shipmentOf(s *C.hslabs_shipment) Shipment {
+	return Shipment{ID: ShipmentID(s.id), Destination: ObjectID(s.destination), Reward: int(s.reward),
+		Slots: int(s.slots), Relic: s.relic != 0, ArtifactLevel: int(s.artifact_level),
+		PickupRestrictedTo: PlayerID(s.pickup_restricted_to)}
+}
+
+// ReadStar reads the star the client is in. It returns ErrNoStar when the client is in none.
+func (c *Client) ReadStar() (*Star, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var star *Star
+	var r C.hslabs_result
+	run(func() {
+		var view *C.hslabs_star_view
+		r = C.hslabs_read_star(c.c, &view)
+		if r != C.HSLABS_OK {
+			return
+		}
+		defer C.hslabs_free_star(view)
+		star = readStar(view)
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	return star, nil
+}
+
+func readStar(view *C.hslabs_star_view) *Star {
+	var info C.hslabs_star
+	C.hslabs_star_info(view, &info)
+	star := &Star{ID: StarID(info.id), Type: StarType(info._type), Owner: PlayerID(info.owner),
+		Subtick: int(info.subtick)}
+	for i := C.int(0); i < info.ship_count; i++ {
+		var s C.hslabs_ship
+		if C.hslabs_star_ship(view, i, &s) != 0 {
+			continue
+		}
+		star.Ships = append(star.Ships, readShip(view, i, &s))
+	}
+	for i := C.int(0); i < info.object_count; i++ {
+		var o C.hslabs_object
+		if C.hslabs_star_object(view, i, &o) != 0 {
+			continue
+		}
+		object := Object{ID: ObjectID(o.id), Owner: PlayerID(o.owner), Class: C.GoString(&o.object_class[0]),
+			Type: C.GoString(&o._type[0]), Position: Point{int(o.x), int(o.y)}, Stores: o.stores_artifacts != 0}
+		for j := C.int(0); j < o.shipment_count; j++ {
+			var sh C.hslabs_shipment
+			if C.hslabs_star_object_shipment(view, i, j, &sh) == 0 {
+				object.Shipments = append(object.Shipments, shipmentOf(&sh))
+			}
+		}
+		for j := C.int(0); j < o.stored_count; j++ {
+			var st C.hslabs_stored_artifact
+			if C.hslabs_star_object_stored(view, i, j, &st) == 0 {
+				object.Storage = append(object.Storage, StoredArtifact{Position: int(st.position),
+					Locked: st.locked != 0, Artifact: shipmentOf(&st.artifact)})
+			}
+		}
+		star.Objects = append(star.Objects, object)
+	}
+	for i := C.int(0); i < info.sector_count; i++ {
+		var s C.hslabs_sector
+		if C.hslabs_star_sector(view, i, &s) == 0 {
+			star.Sectors = append(star.Sectors, Sector{Hex: Hex{int(s.q), int(s.r)}, Center: Point{int(s.x), int(s.y)},
+				Explored: s.explored != 0, Cerberus: s.cerberus != 0, ScannedBy: ObjectID(s.scanned_by),
+				ScanSecondsLeft: int(s.scan_seconds_left)})
+		}
+	}
+	return star
+}
+
+func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
+	ship := Ship{ID: ObjectID(s.id), Owner: PlayerID(s.owner), Type: C.GoString(&s._type[0]), Level: int(s.level),
+		Drone: s.drone != 0, Position: Point{int(s.x), int(s.y)}, HP: int(s.hp), MaxHP: int(s.max_hp),
+		DockedAt: ObjectID(s.docked_at), Travelling: s.travelling != 0, PreparingToDepart: s.preparing_to_depart != 0}
+	for j := C.int(0); j < s.waypoint_count; j++ {
+		var w C.hslabs_waypoint
+		if C.hslabs_star_ship_waypoint(view, i, j, &w) == 0 {
+			ship.Route = append(ship.Route, Waypoint{ObjectID(w.object), Point{int(w.x), int(w.y)}})
+		}
+	}
+	for j := C.int(0); j < s.cargo_count; j++ {
+		var sh C.hslabs_shipment
+		if C.hslabs_star_ship_cargo(view, i, j, &sh) == 0 {
+			ship.Cargo = append(ship.Cargo, shipmentOf(&sh))
+		}
+	}
+	for j := C.int(0); j < s.module_count; j++ {
+		var m C.hslabs_module
+		if C.hslabs_star_ship_module(view, i, j, &m) == 0 {
+			ship.Modules = append(ship.Modules, Module{Type: C.GoString(&m._type[0]), Slot: int(m.slot),
+				Level: int(m.level), CooldownTicks: int(m.cooldown_ticks), ActiveTicks: int(m.active_ticks),
+				Ready: m.ready != 0, NotReady: C.GoString(&m.not_ready[0]), NotReadyID: C.GoString(&m.not_ready_id[0])})
+		}
+	}
+	var mi C.hslabs_miner
+	if s.miner != 0 && C.hslabs_star_ship_miner(view, i, &mi) == 0 {
+		miner := &Miner{Mining: mi.mining != 0, TargetField: ObjectID(mi.target_field),
+			HydrogenFP3: int(mi.hydrogen_fp3), CapacityFP3: int(mi.capacity_fp3), ProgramLength: int(mi.program_length)}
+		if miner.Mining {
+			miner.MiningSector = Hex{int(mi.mining_q), int(mi.mining_r)}
+		}
+		for j := C.int(0); j < mi.program_count; j++ {
+			var q, r C.int
+			if C.hslabs_star_ship_program(view, i, j, &q, &r) == 0 {
+				miner.Program = append(miner.Program, Hex{int(q), int(r)})
+			}
+		}
+		ship.Miner = miner
+	}
+	return ship
+}
+
+// ReadPlayer reads the player logged in. It returns ErrNoStar when the client is in no star.
+func (c *Client) ReadPlayer() (*Player, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var p C.hslabs_player
+	var r C.hslabs_result
+	run(func() { r = C.hslabs_read_player(c.c, &p) })
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	return &Player{ID: PlayerID(p.id), HomeStar: StarID(p.home_star), Credits: int(p.credits),
+		HydrogenFP3: int(p.hydrogen_fp3)}, nil
+}
+
+// Designs gives the player's saved designs the replace loadout list offers for the ship, as indexes in the player's
+// design library, for RefitFromDesign.
+func (c *Client) Designs(ship ObjectID) ([]int, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var designs [64]C.int
+	var n C.int
+	run(func() { n = C.hslabs_designs_for_ship(c.c, C.int(ship), &designs[0], C.int(len(designs))) })
+	if n < 0 {
+		return nil, ErrClosed
+	}
+	out := make([]int, 0, min(int(n), len(designs)))
+	for i := 0; i < int(n) && i < len(designs); i++ {
+		out = append(out, int(designs[i]))
+	}
+	return out, nil
+}
+
+// QuantumStarJumpCost is what a jump to the corporation's Quantum Star costs the ship, in whole hydrogen, for a
+// player of the given Red Star level (1 + their highest Red Star). It returns ErrNotFound for no such ship.
+func (c *Client) QuantumStarJumpCost(ship ObjectID, redStarLevel int) (int, error) {
+	if c.c == nil {
+		return 0, ErrClosed
+	}
+	var cost C.int
+	run(func() { cost = C.hslabs_quantum_star_jump_cost(c.c, C.int(ship), C.int(redStarLevel)) })
+	if cost < 0 {
+		return 0, ErrNotFound
+	}
+	return int(cost), nil
+}

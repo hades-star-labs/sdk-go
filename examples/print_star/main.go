@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	hslabs "github.com/hades-star-labs/sdk-go"
+	"github.com/hades-star-labs/sdk-go/hslabs"
 )
 
 func main() {
@@ -17,13 +17,13 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: HSLABS_GAME=<game folder> print_star <state folder>")
 		os.Exit(2)
 	}
-	client, err := hslabs.Open(os.Args[1], false)
+	client, err := hslabs.Open(os.Args[1])
 	if err != nil {
 		fail(err.Error())
 	}
 	defer client.Close()
-	if outcome := client.Connect(); !outcome.OK() {
-		fail("not connecting: " + outcome.Reason)
+	if err := client.Connect(); err != nil {
+		fail("not connecting: " + err.Error())
 	}
 	// The login and the first star go on in the steps: one a frame, about two minutes at most.
 	deadline := time.Now().Add(2 * time.Minute)
@@ -37,10 +37,13 @@ func main() {
 		client.Step()
 		time.Sleep(16 * time.Millisecond)
 	}
-	star, _ := client.ReadStar()
-	player, _ := client.ReadPlayer()
-	if star == nil || player == nil {
-		fail("no star")
+	star, err := client.ReadStar()
+	if err != nil {
+		fail(err.Error())
+	}
+	player, err := client.ReadPlayer()
+	if err != nil {
+		fail(err.Error())
 	}
 	fmt.Printf("star %d at tick %d: %d ships, %d objects; credits %d, hydrogen %.1f\n", star.ID, star.Subtick,
 		len(star.Ships), len(star.Objects), player.Credits, float64(player.HydrogenFP3)/1000)

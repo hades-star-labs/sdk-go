@@ -7,8 +7,10 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
-- The Go binding of the SDK's stable C API: the client and its connection, every action, the star and player views,
-  the log and the send gate, linking a device and creating an account.
+- The Go binding of the SDK's stable C API, as package `hslabs`: the client and its connection, every action as an
+  order planned or sent, the star and player views, the log (to a `*slog.Logger`) and the send gate, linking a
+  device and creating an account.
+- Errors as Go errors: a refusal is a `*RefusedError` with the game's reason, and the rest are `errors.Is` values.
 - Every call runs on one game thread kept by the package, so any goroutine may call it.
 - Linking needs only the SDK's `libhslabs.so`, and `Open` starts the runtime from the game folder `HSLABS_GAME`
   names, so `Start` is optional; `Start` and the folder need only the game's library.

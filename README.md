@@ -8,19 +8,32 @@ does, each through the client's own checks.
 builds against the SDK at the commit `third_party/sdk` pins.
 
 ```go
-import hslabs "github.com/hades-star-labs/sdk-go"
+import "github.com/hades-star-labs/sdk-go/hslabs"
 
-client, err := hslabs.Open("state", false)   // starts the runtime from HSLABS_GAME, the game's folder
-client.Connect()
-for !client.State().InAStar() {   // log in, stepping about every frame
+client, err := hslabs.Open("state") // starts the runtime from HSLABS_GAME, the game's folder
+if err != nil {
+	return err
+}
+defer client.Close()
+if err := client.Connect(); err != nil {
+	return err
+}
+for !client.State().InAStar() { // log in, stepping about every frame
 	client.Step()
 	time.Sleep(16 * time.Millisecond)
 }
-star, _ := client.ReadStar()
-if plan := client.MoveShip(ship, planet, false, false); plan.OK() {
-	client.MoveShip(ship, planet, false, true)
-} else {
-	fmt.Println("the game says no:", plan.Reason)
+
+move := hslabs.MoveShip{Ship: ship, To: planet}
+plan, err := client.Plan(move) // the game's checks and what it costs; nothing sent
+var refused *hslabs.RefusedError
+switch {
+case errors.As(err, &refused):
+	fmt.Println("the game says no:", refused.Reason)
+case err != nil:
+	return err
+default:
+	fmt.Printf("%.1f hydrogen\n", float64(plan.HydrogenFP3)/1000)
+	_, err = client.Send(move)
 }
 ```
 
@@ -28,13 +41,17 @@ if plan := client.MoveShip(ship, planet, false, false); plan.OK() {
 
 The SDK's stable C API (`hslabs.h`), whole:
 
-- **The client**: `Open` (and `Start`, optional), `Connect`, `Step`, `State`, `VisitStar`; `LinkDevice` and `CreateAccount` for the
-  account; `SetLog` and `SetSendGate`.
-- **Actions**: one method for each button that sends something, with `send` last: false only plans (the game's
-  checks, what it costs, its reason when it refuses), true sends. The SDK's `docs/actions.md` lists the button each
-  one matches.
+- **The client**: `Open` (and `Start`, optional), `Connect`, `Step`, `State`; `LinkDevice` and `CreateAccount` for
+  the account, each taking a `context.Context`. `Open` takes options: `WithLogger` (a `*slog.Logger`),
+  `WithSendGate` and `ReportAndroid`.
+- **Orders**: one struct for each button that sends something, with named fields, such as `MoveShip{Ship, To}` or
+  `ScanSector{Sector}`. `Client.Plan` runs the game's checks and gives what it costs, sending nothing;
+  `Client.Send` sends it. The SDK's `docs/actions.md` lists the button each one matches.
+- **Errors**: a refusal is a `*RefusedError` with the game's reason and text id; `ErrNoStar`, `ErrNotFound`,
+  `ErrNotSent`, `ErrNoAccount` and `ErrClosed` are tested with `errors.Is`.
 - **Views**: `ReadStar` and `ReadPlayer`, copied out into plain Go structs: the star's ships with their modules,
   cargo, routes and Miner programs, its other objects with their shipments and stored artifacts, and its sectors.
+  Ids are typed (`ObjectID`, `StarID`, `PlayerID`, `ShipmentID`), and `None` is no object.
 
 The SDK's unstable tier (events, message taps, forecasts, the runtime) is C++ only and not bound. There is no call that
 sends a raw message or command.
@@ -42,8 +59,8 @@ sends a raw message or command.
 ## Threads
 
 The game's runtime runs on one thread for the process's life. The package keeps that thread in one goroutine, locked
-to it, and runs every call there: call anything from any goroutine. The log and the send gate are called on that
-thread, inside the call that logs or sends; they must not call the package's actions.
+to it, and runs every call there: call anything from any goroutine. The send gate runs on the connection's thread:
+it must not block or call the client.
 
 ## Building
 

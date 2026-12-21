@@ -14,6 +14,7 @@ var (
 	work       chan func()
 	threadOnce sync.Once
 	startOnce  sync.Once
+	startErr   error
 	onThread   bool // set only on the game thread, while it runs a piece of work
 )
 
@@ -30,14 +31,13 @@ func startThread() {
 }
 
 // run runs f on the game thread and waits for it.
-func run(f func()) error {
+func run(f func()) {
 	threadOnce.Do(startThread)
 	if onThread {
 		f()
-		return nil
+		return
 	}
 	done := make(chan struct{})
 	work <- func() { f(); close(done) }
 	<-done
-	return nil
 }

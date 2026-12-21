@@ -36,7 +36,7 @@ test-game: build
 	$(RUN) -v $(abspath $(GAME)):/game:ro -e HSLABS_GAME=/game $(IMAGE) go test -count=1 -v ./...
 
 check: image
-	$(RUN) $(IMAGE) sh -c 'out=$$(gofmt -l *.go examples); test -z "$$out" || { echo "$$out"; exit 1; }'
+	$(RUN) $(IMAGE) sh -c 'out=$$(gofmt -l hslabs examples); test -z "$$out" || { echo "$$out"; exit 1; }'
 	$(RUN) $(IMAGE) go vet ./...
 	cmp include/hslabs.h third_party/sdk/include/hslabs.h || { echo "include/hslabs.h differs from the SDK's: copy it"; exit 1; }
 	tools/check-repo.sh
