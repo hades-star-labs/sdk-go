@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `Client.Replay`: a recorded login and star data put a client that never connected in that star, offline.
 - Forecasts: `Client.Forecast`, a client on a copy of the star that orders and views work on, never sending to the
   server; `Tick`, `RollCounter` and `RevealSector` play it on.
 - The views mining reads: `Sector.NextFieldTicks`, `Object.HydrogenLeftFP3`, `Miner.WaitingForStorage`,

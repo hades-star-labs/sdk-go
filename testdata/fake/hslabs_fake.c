@@ -1211,3 +1211,13 @@ hslabs_result hslabs_reveal_sector(hslabs_client *forecast, int scanner, int q, 
     arg((long long)r);
     return answer(0, outcome);
 }
+
+/* ---- Replaying a recording ---- */
+
+hslabs_result hslabs_replay_message(hslabs_client *client, const uint8_t *bytes, int size, hslabs_outcome *outcome) {
+    (void)client;
+    record("replay_message");
+    arg((long long)size);
+    for (int i = 0; i < size && i < HSLABS_FAKE_MAX_ARGS - 1; i++) arg((long long)bytes[i]);
+    return answer(0, outcome);
+}

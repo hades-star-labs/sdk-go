@@ -511,3 +511,24 @@ func TestForecastTicksWithItsStepAndClosesWithoutTheClientsGate(t *testing.T) {
 		t.Error("closing the forecast cleared the client's send gate")
 	}
 }
+
+func TestReplayPassesTheMessagesBytes(t *testing.T) {
+	fakeAnswer(resultOK, "", "")
+	client, err := Open("the state")
+	if err != nil {
+		t.Fatalf("Open = %v, want nil", err)
+	}
+	defer client.Close()
+	if err := client.Replay([]byte{0x4e, 0x20, 7}); err != nil {
+		t.Fatalf("Replay = %v, want nil", err)
+	}
+	if got := fakeLast(); got.name != "replay_message" || !slices.Equal(got.args, []int64{3, 0x4e, 0x20, 7}) {
+		t.Errorf("replay_message got %+v, want the size and the bytes", got)
+	}
+	if err := client.Replay(nil); err != nil {
+		t.Fatalf("Replay(nil) = %v, want nil", err)
+	}
+	if got := fakeLast(); !slices.Equal(got.args, []int64{0}) {
+		t.Errorf("replay_message got %+v, want no bytes", got)
+	}
+}

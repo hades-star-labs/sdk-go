@@ -201,3 +201,15 @@ func TestForecastNeedsAStarAndTickNeedsAForecast(t *testing.T) {
 		t.Errorf("RollCounter on a client = %v, want a refusal", err)
 	}
 }
+
+func TestReplayTakesOnlyTheGamesMessages(t *testing.T) {
+	game := gameFolder(t)
+	client, err := Open(offlineState(t, game))
+	if err != nil {
+		t.Fatalf("Open = %v, want nil", err)
+	}
+	defer client.Close()
+	if err := client.Replay([]byte{1}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Replay of one byte = %v, want ErrNotFound", err)
+	}
+}

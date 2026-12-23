@@ -58,6 +58,8 @@ The SDK's stable C API (`hslabs.h`), whole:
   orders and views work on the copy, and its orders never reach the server. `Tick` plays it on, with a step after
   each tick that may read it and send it orders; `RollCounter` and `RevealSector` roll its counter and finish a scan
   now.
+- **Replaying a recording**: `Client.Replay` hands a client that never connected the messages a recording kept: a
+  recorded login and star data put it in that star, offline.
 
 The SDK's unstable tier (events, message taps, the runtime) is C++ only and not bound. There is no call that
 sends a raw message or command.
