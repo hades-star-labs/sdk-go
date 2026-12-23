@@ -181,6 +181,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			ShipmentMultiplierFP: 5029, ShipmentsCollected: 5030, BasesDestroyed: 5031, ShowIcePlanet: true,
 			Gates: []QuantumGate{{Object: 5050, Member: &member, Boosts: true}},
 		},
+		RedStarScannerLevel: 5032,
 		Log: []LogEntry{{
 			Type: "PlayerJoined", Time: 5060, Player: &joined, PlayerID: 5063, Object: 5064, Data: 5065,
 			Position: Point{5066, 5067}, Channel: 5068,
@@ -227,6 +228,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			Transfer:         &Transfer{HydrogenDeposit: 5758, Auto: true},
 			ArtifactBoost:    &ArtifactBoost{Max: 5759, Boosted: 5760},
 			CerberusBase:     &CerberusBase{HP: 5761, Shield: 5762, VulnerableTo: &against},
+			Upgrading:        true,
 		}},
 		Sectors: []Sector{{
 			Hex: Hex{5101, 5102}, Center: Point{5103, 5104}, Explored: true, Cerberus: true,
@@ -346,3 +348,43 @@ func TestLinkDeviceAndCreateAccountPassTheirArguments(t *testing.T) {
 type writerFunc func(p []byte)
 
 func (f writerFunc) Write(p []byte) (int, error) { f(p); return len(p), nil }
+
+func TestReadTablesCopiesEveryField(t *testing.T) {
+	client := openFake(t)
+	got, err := client.ReadTables()
+	if err != nil {
+		t.Fatalf("ReadTables = %v, want nil", err)
+	}
+	model := "base_model"
+	want := &Tables{
+		YellowStarSectors: []SectorRow{{
+			Index: 6001, Name: "SL4_1", Weight: 6002, MinScannerLevel: 6003, BlueStarAnomaly: true,
+			PlanetTypes: []string{"gas_lv2"}, Moons: 6004, AsteroidsMax: 6005, HydrogenPerDay: 6006, Bases: 6007,
+			BaseModel: &model,
+		}},
+		PlanetTypes: []PlanetType{{
+			Name: "gas_lv2", ColonizeCost: 6011, Models: []string{"Gas_Model"}, CreditStorage: []int{6012, 6013},
+		}},
+		BuildingTypes: []BuildingType{{
+			Name: "Scanner", Levels: 6021, SeparatePerLevel: true,
+			ByLevel: []BuildingLevel{{Cost: 6022, BuildSeconds: 6023, RedStarLevel: 6024, ScanCost: 6025, ScanSeconds: -1}},
+		}},
+		PlanetUpgrades: []PlanetUpgrade{{Cost: 6031, Seconds: 6032, RedStarLevel: 6033}},
+		RedStarScanner: "RedStarScanner",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ReadTables:\n got %+v\nwant %+v", *got, *want)
+	}
+}
+
+func TestQuoteBuildingGivesTheGamesQuoteAndRefusesAnUnknownType(t *testing.T) {
+	client := openFake(t)
+	got, err := client.QuoteBuilding("Scanner")
+	if err != nil || *got != (BuildingQuote{Similar: 6041, Cost: 6042, Seconds: 6043}) {
+		t.Errorf("QuoteBuilding(Scanner) = %+v, %v", got, err)
+	}
+	var refused *RefusedError
+	if _, err := client.QuoteBuilding("Nothing"); !errors.As(err, &refused) {
+		t.Errorf("QuoteBuilding(Nothing) = %v, want a *RefusedError", err)
+	}
+}

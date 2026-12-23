@@ -37,6 +37,8 @@ type Star struct {
 	Players           []PlayerInfo     // the players in it now
 	Quantum           *QuantumStarData // for a Quantum Star: its own data; nil for other stars
 	Log               []LogEntry       // the star's log, oldest first
+	// RedStarScannerLevel is the level of the owner's Red Star scanner, from 1; 0 without one.
+	RedStarScannerLevel int
 }
 
 // PlayerInfo is a player as a star names them.
@@ -274,6 +276,7 @@ type Object struct {
 	Transfer          *Transfer      // for a building that transfers artifacts
 	ArtifactBoost     *ArtifactBoost // for a planet that boosts artifacts
 	CerberusBase      *CerberusBase  // for a Cerberus base
+	Upgrading         bool           // a planet being colonised or upgraded
 }
 
 // Lane is a warp lane hub's lane.
@@ -403,6 +406,7 @@ func readStar(view *C.hslabs_star_view) *Star {
 	if info.quantum != 0 {
 		star.Quantum = quantumOf(view, &info)
 	}
+	star.RedStarScannerLevel = int(info.red_star_scanner_level)
 	for i := C.int(0); i < info.log_count; i++ {
 		var e C.hslabs_log_entry
 		if C.hslabs_star_log_entry(view, i, &e) != 0 {
@@ -567,6 +571,7 @@ func readObjectDetails(o *C.hslabs_object, object *Object) {
 			object.CerberusBase.VulnerableTo = &player
 		}
 	}
+	object.Upgrading = o.upgrading != 0
 	object.MakesShipments = o.makes_shipments != 0
 	object.MaxShipments = int(o.max_shipments)
 	object.CanMakeShipments = o.can_make_shipments_now != 0

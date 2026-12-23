@@ -555,6 +555,7 @@ void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
     star->quantum_bases_destroyed = 5031;
     star->quantum_show_ice_planet = 1;
     star->gate_count = 1;
+    star->red_star_scanner_level = 5032;
 }
 
 static void info(hslabs_player_info *out, int base) {
@@ -824,6 +825,7 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->base_shield = 5762;
     out->base_vulnerable = 1;
     info(&out->base_vulnerable_to, 5763);
+    out->upgrading = 1;
     return 0;
 }
 
@@ -912,4 +914,106 @@ int hslabs_designs_module(const hslabs_designs_view *designs, int design, int in
     snprintf(out->type, sizeof out->type, "HydroReplicator");
     out->quantum_type = 5903;
     return 0;
+}
+
+struct hslabs_tables_view {
+    int unused;
+};
+static struct hslabs_tables_view the_tables;
+
+hslabs_result hslabs_read_tables(hslabs_client *client, hslabs_tables_view **tables) {
+    *tables = NULL;
+    if (!client) return HSLABS_FAILED;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    *tables = &the_tables;
+    return HSLABS_OK;
+}
+
+void hslabs_free_tables(hslabs_tables_view *tables) { (void)tables; }
+
+void hslabs_tables_info(const hslabs_tables_view *tables, hslabs_tables *out) {
+    memset(out, 0, sizeof *out);
+    if (!tables) return;
+    out->sector_row_count = 1;
+    out->planet_type_count = 1;
+    out->building_type_count = 1;
+    out->planet_upgrade_count = 1;
+    snprintf(out->red_star_scanner, sizeof out->red_star_scanner, "RedStarScanner");
+}
+
+int hslabs_tables_sector_row(const hslabs_tables_view *tables, int row, hslabs_sector_row *out) {
+    if (!tables || one(row)) return -1;
+    memset(out, 0, sizeof *out);
+    out->index = 6001;
+    snprintf(out->name, sizeof out->name, "SL4_1");
+    out->weight = 6002;
+    out->min_scanner_level = 6003;
+    out->blue_star_anomaly = 1;
+    out->planet_type_count = 1;
+    out->moons = 6004;
+    out->asteroids_max = 6005;
+    out->hydrogen_per_day = 6006;
+    out->bases = 6007;
+    out->has_base_model = 1;
+    snprintf(out->base_model, sizeof out->base_model, "base_model");
+    return 0;
+}
+
+int hslabs_tables_sector_row_planet_type(const hslabs_tables_view *tables, int row, int index, char *type, int capacity) {
+    if (!tables || one(row) || one(index)) return -1;
+    snprintf(type, (size_t)capacity, "gas_lv2");
+    return 0;
+}
+
+int hslabs_tables_planet_type(const hslabs_tables_view *tables, int type, hslabs_planet_type *out) {
+    if (!tables || one(type)) return -1;
+    memset(out, 0, sizeof *out);
+    snprintf(out->name, sizeof out->name, "gas_lv2");
+    out->colonize_cost = 6011;
+    out->model_count = 1;
+    out->storage_count = 2;
+    return 0;
+}
+
+int hslabs_tables_planet_type_model(const hslabs_tables_view *tables, int type, int index, char *model, int capacity) {
+    if (!tables || one(type) || one(index)) return -1;
+    snprintf(model, (size_t)capacity, "Gas_Model");
+    return 0;
+}
+
+int hslabs_tables_planet_type_storage(const hslabs_tables_view *tables, int type, int level, int *storage) {
+    if (!tables || one(type) || level < 0 || level > 1) return -1;
+    *storage = 6012 + level;
+    return 0;
+}
+
+int hslabs_tables_building_type(const hslabs_tables_view *tables, int type, hslabs_building_type *out) {
+    if (!tables || one(type)) return -1;
+    memset(out, 0, sizeof *out);
+    snprintf(out->name, sizeof out->name, "Scanner");
+    out->levels = 6021;
+    out->separate_per_level = 1;
+    out->level_count = 1;
+    return 0;
+}
+
+int hslabs_tables_building_level(const hslabs_tables_view *tables, int type, int level, hslabs_building_level *out) {
+    if (!tables || one(type) || one(level)) return -1;
+    *out = (hslabs_building_level){6022, 6023, 6024, 6025, -1};
+    return 0;
+}
+
+int hslabs_tables_planet_upgrade(const hslabs_tables_view *tables, int level, hslabs_planet_upgrade *out) {
+    if (!tables || one(level)) return -1;
+    *out = (hslabs_planet_upgrade){6031, 6032, 6033};
+    return 0;
+}
+
+hslabs_result hslabs_quote_building(hslabs_client *client, const char *type, hslabs_building_quote *quote) {
+    memset(quote, 0, sizeof *quote);
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    if (strcmp(type, "Scanner") != 0) return HSLABS_REFUSED;
+    *quote = (hslabs_building_quote){6041, 6042, 6043};
+    return HSLABS_OK;
 }
