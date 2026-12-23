@@ -490,7 +490,7 @@ hslabs_result hslabs_read_member_levels(hslabs_client *client, int64_t *players,
     return HSLABS_OK;
 }
 
-static int fights_on, fight_events_left;
+static int fights_on, fight_events_left, departures_left;
 
 void hslabs_record_fights(hslabs_client *client, int on) {
     (void)client;
@@ -498,6 +498,7 @@ void hslabs_record_fights(hslabs_client *client, int on) {
     arg(on);
     fights_on = on;
     fight_events_left = on ? 70 : 0;
+    departures_left = 0;
 }
 
 hslabs_result hslabs_take_fight_events(hslabs_client *client, hslabs_fight_event *events, int capacity, int *count) {
@@ -1425,4 +1426,57 @@ hslabs_result hslabs_replay_message(hslabs_client *client, const uint8_t *bytes,
     arg((long long)size);
     for (int i = 0; i < size && i < HSLABS_FAKE_MAX_ARGS - 1; i++) arg((long long)bytes[i]);
     return answer(0, outcome);
+}
+
+
+hslabs_result hslabs_take_departures(hslabs_client *client, hslabs_departure *departures, int capacity, int *count) {
+    *count = 0;
+    if (!client) return HSLABS_NO_STAR;
+    if (fights_on == 1 && departures_left == 0) departures_left = 3;
+    while (departures_left > 0 && *count < capacity) {
+        hslabs_departure *d = &departures[(*count)++];
+        memset(d, 0, sizeof *d);
+        d->ship = 9000 + departures_left;
+        d->owner = 9101;
+        snprintf(d->type, sizeof d->type, "ChainRayDrone");
+        d->level = 9102;
+        d->drone = 1;
+        d->last_damager = 9103;
+        d->how = departures_left == 3 ? HSLABS_LEFT_EXPIRED : HSLABS_LEFT_JUMPED_AWAY;
+        departures_left--;
+    }
+    fights_on = fights_on ? 2 : 0; /* given once per recording */
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_read_ship_states(hslabs_client *client, hslabs_rebuilt_ship *ships, int capacity, int *count) {
+    *count = 0;
+    if (!client) return HSLABS_NO_STAR;
+    *count = 1;
+    if (capacity >= 1 && ships) {
+        hslabs_rebuilt_ship *s = &ships[0];
+        memset(s, 0, sizeof *s);
+        s->id = 9201;
+        s->owner = 9202;
+        snprintf(s->type, sizeof s->type, "Battleship");
+        s->level = 9203;
+        s->hp = 9204;
+        s->max_hp = 9205;
+        s->last_damaged_by = 9206;
+        s->jumping = 1;
+        s->destroyed_pending_jump = 1;
+        s->drone = 1;
+        s->drone_lifetime_ticks = 9207;
+    }
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_read_player_corporation(hslabs_client *client, int64_t player, int64_t *corporation) {
+    *corporation = 0;
+    if (!client) return HSLABS_NO_STAR;
+    record("read_player_corporation");
+    arg((long long)player);
+    if (player <= 0) return HSLABS_NOT_FOUND;
+    *corporation = 9301;
+    return HSLABS_OK;
 }

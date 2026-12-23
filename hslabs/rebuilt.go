@@ -223,12 +223,7 @@ func (s *RebuiltStar) Ships() []RebuiltShip {
 			if C.hslabs_rebuilt_star_ship(s.c, C.int(i), &c) != 0 {
 				continue
 			}
-			ships = append(ships, RebuiltShip{
-				ID: ObjectID(c.id), Owner: PlayerID(c.owner), Type: C.GoString(&c._type[0]), Level: int(c.level),
-				HP: int(c.hp), MaxHP: int(c.max_hp), LastDamagedBy: PlayerID(c.last_damaged_by),
-				Jumping: c.jumping != 0, DestroyedPendingJump: c.destroyed_pending_jump != 0, Drone: c.drone != 0,
-				DroneLifetimeTicks: int(c.drone_lifetime_ticks),
-			})
+			ships = append(ships, rebuiltShipOf(&c))
 		}
 	})
 	return ships
@@ -259,4 +254,13 @@ func (s *RebuiltStar) Read() (*Star, error) {
 		return nil, errors.New("hslabs: the star could not be read")
 	}
 	return star, nil
+}
+
+func rebuiltShipOf(c *C.hslabs_rebuilt_ship) RebuiltShip {
+	return RebuiltShip{
+		ID: ObjectID(c.id), Owner: PlayerID(c.owner), Type: C.GoString(&c._type[0]), Level: int(c.level),
+		HP: int(c.hp), MaxHP: int(c.max_hp), LastDamagedBy: PlayerID(c.last_damaged_by),
+		Jumping: c.jumping != 0, DestroyedPendingJump: c.destroyed_pending_jump != 0, Drone: c.drone != 0,
+		DroneLifetimeTicks: int(c.drone_lifetime_ticks),
+	}
 }

@@ -3,6 +3,7 @@
 package hslabs
 
 import (
+	"errors"
 	"maps"
 	"reflect"
 	"slices"
@@ -84,6 +85,49 @@ func TestFightEventsAreTakenInBatchesUntilNoneAreLeft(t *testing.T) {
 
 func TestAFightEventKindReadsAsAWord(t *testing.T) {
 	for kind, word := range map[FightEventKind]string{FightKill: "kill", FightLoss: "loss", FightJump: "jump", FightRefresh: "refresh", 9: "unknown"} {
+		if got := kind.String(); got != word {
+			t.Errorf("%d.String() = %q, want %q", int(kind), got, word)
+		}
+	}
+}
+
+func TestDeparturesShipStatesAndCorporationsCopyEachField(t *testing.T) {
+	client := openFake(t)
+	client.RecordFights(true)
+	defer client.RecordFights(false)
+	left, err := client.TakeDepartures()
+	if err != nil || len(left) != 3 {
+		t.Fatalf("TakeDepartures() = %d, %v; want 3", len(left), err)
+	}
+	want := Departure{Ship: 9003, Owner: 9101, Type: "ChainRayDrone", Level: 9102, Drone: true, LastDamager: 9103, How: LeftExpired}
+	if left[0] != want || left[1].How != LeftJumpedAway {
+		t.Errorf("departures %+v, want first %+v and then jumped away", left, want)
+	}
+	if again, err := client.TakeDepartures(); err != nil || len(again) != 0 {
+		t.Errorf("TakeDepartures() again = %v, %v; want none", again, err)
+	}
+	ships, err := client.ReadShipStates()
+	wantShip := RebuiltShip{
+		ID: 9201, Owner: 9202, Type: "Battleship", Level: 9203, HP: 9204, MaxHP: 9205, LastDamagedBy: 9206,
+		Jumping: true, DestroyedPendingJump: true, Drone: true, DroneLifetimeTicks: 9207,
+	}
+	if err != nil || !slices.Equal(ships, []RebuiltShip{wantShip}) {
+		t.Errorf("ReadShipStates() = %+v, %v; want [%+v]", ships, err, wantShip)
+	}
+	if got, err := client.PlayerCorporation(42); err != nil || got != 9301 || fakeLast().args[0] != 42 {
+		t.Errorf("PlayerCorporation(42) = %d, %v", got, err)
+	}
+	if _, err := client.PlayerCorporation(0); !errors.Is(err, ErrNotFound) {
+		t.Errorf("PlayerCorporation(0) = %v, want ErrNotFound", err)
+	}
+}
+
+func TestADepartureKindReadsAsAWord(t *testing.T) {
+	words := map[DepartureKind]string{
+		LeftDestroyed: "destroyed", LeftExpired: "expired", LeftJumpedAway: "jumped", LeftDisbanded: "disbanded",
+		LeftRemoved: "removed", 9: "unknown",
+	}
+	for kind, word := range words {
 		if got := kind.String(); got != word {
 			t.Errorf("%d.String() = %q, want %q", int(kind), got, word)
 		}

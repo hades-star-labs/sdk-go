@@ -11,6 +11,8 @@ All notable changes to this project are documented in this file. The format foll
   to read the answers; `Connection.StatusReceived` and `VisitRefused`; `Client.StopVisit`.
 - `Client.RecordFights`, `TakeFightEvents` and `TakeFightTallies`: a fight's kills, losses, jumps and refreshes and each
   player's damage and hydrogen.
+- `Client.TakeDepartures`, `ReadShipStates` and `PlayerCorporation`, and `Player.Corporation`: the ships that left
+  the star and how, each ship's state as a rebuild follows it, and the corporations players are in.
 - `Client.TablesChecksum`: the data tables' checksum the client sends the server when it connects.
 - `Ship.DroneBay`, `Ship.DroneRoot` and `Module.LaunchesDrone`; `Client.SectorAt`, `DroneSectors` and `DesignHold`; `Outcome.Shipments`.
 - `Object.ShipmentTimer`: the ticks to its next firing, its period and whether it makes shipments now.

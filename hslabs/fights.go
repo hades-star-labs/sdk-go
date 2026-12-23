@@ -210,3 +210,120 @@ func (c *Client) TakeFightTallies() ([]FightTally, error) {
 	}
 	return taken, nil
 }
+
+// DepartureKind is how a ship left a star.
+type DepartureKind int
+
+// The ways a ship leaves a star.
+const (
+	LeftDestroyed  DepartureKind = iota // destroyed in combat
+	LeftExpired                         // destroyed otherwise: a drone at the end of its lifetime
+	LeftJumpedAway                      // jumped to another star
+	LeftDisbanded                       // disbanded by its player
+	LeftRemoved                         // taken away by the star itself
+)
+
+// String gives the kind as a word: "destroyed", "expired", "jumped", "disbanded" or "removed".
+func (k DepartureKind) String() string {
+	switch k {
+	case LeftDestroyed:
+		return "destroyed"
+	case LeftExpired:
+		return "expired"
+	case LeftJumpedAway:
+		return "jumped"
+	case LeftDisbanded:
+		return "disbanded"
+	case LeftRemoved:
+		return "removed"
+	}
+	return "unknown"
+}
+
+// Departure is a ship that left the client's star, as the game told it while it left.
+type Departure struct {
+	Ship        ObjectID
+	Owner       PlayerID // 0 for Cerberus
+	Type        string   // its data name, such as "Battleship"
+	Level       int      // ShipUpgradeLevel, from 0
+	Drone       bool
+	LastDamager PlayerID // the player the game credits; 0 for none
+	How         DepartureKind
+}
+
+// TakeDepartures gives the ships that left the client's star since the last call while RecordFights was on, in the
+// order they left.
+func (c *Client) TakeDepartures() ([]Departure, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var taken []Departure
+	var r C.hslabs_result
+	run(func() {
+		var batch [fightBatch]C.hslabs_departure
+		for {
+			var count C.int
+			r = C.hslabs_take_departures(c.c, &batch[0], fightBatch, &count)
+			if r != C.HSLABS_OK {
+				return
+			}
+			for i := range int(count) {
+				d := &batch[i]
+				taken = append(taken, Departure{
+					Ship: ObjectID(d.ship), Owner: PlayerID(d.owner), Type: C.GoString(&d._type[0]), Level: int(d.level),
+					Drone: d.drone != 0, LastDamager: PlayerID(d.last_damager), How: DepartureKind(d.how),
+				})
+			}
+			if int(count) < fightBatch {
+				return
+			}
+		}
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return taken, err
+	}
+	return taken, nil
+}
+
+// ReadShipStates reads each ship of the client's star as a rebuild follows it, by object id. It returns ErrNoStar when
+// the client is in none.
+func (c *Client) ReadShipStates() ([]RebuiltShip, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var states []C.hslabs_rebuilt_ship
+	var r C.hslabs_result
+	run(func() {
+		var count C.int
+		r = C.hslabs_read_ship_states(c.c, nil, 0, &count)
+		if r != C.HSLABS_OK || count == 0 {
+			return
+		}
+		states = make([]C.hslabs_rebuilt_ship, int(count))
+		r = C.hslabs_read_ship_states(c.c, &states[0], count, &count)
+		states = states[:min(int(count), len(states))]
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	ships := make([]RebuiltShip, 0, len(states))
+	for i := range states {
+		ships = append(ships, rebuiltShipOf(&states[i]))
+	}
+	return ships, nil
+}
+
+// PlayerCorporation reads a player's corporation as the client's star lists it, 0 for none. It returns ErrNotFound for
+// a player the star does not list, and ErrNoStar when the client is in none.
+func (c *Client) PlayerCorporation(player PlayerID) (int64, error) {
+	if c.c == nil {
+		return 0, ErrClosed
+	}
+	var corporation C.int64_t
+	var r C.hslabs_result
+	run(func() { r = C.hslabs_read_player_corporation(c.c, C.int64_t(player), &corporation) })
+	if err := errorOf(result(r), "", ""); err != nil {
+		return 0, err
+	}
+	return int64(corporation), nil
+}

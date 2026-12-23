@@ -377,7 +377,8 @@ type Player struct {
 	// The hourly incomes, the corporation's bonus included, and the seconds to the next payment.
 	CreditsPerHour, HydrogenPerHour, NextIncomeSeconds int
 	Crystals                                           int
-	Ships, ShipSlots                                   int // the fleet slots in use and the slots the player has
+	Ships, ShipSlots                                   int   // the fleet slots in use and the slots the player has
+	Corporation                                        int64 // the player's corporation; 0 for none
 }
 
 func shipmentOf(s *C.hslabs_shipment) Shipment {
@@ -943,7 +944,7 @@ func (c *Client) ReadPlayer() (*Player, error) {
 		LevelXP: int(p.level_xp), NextLevelXP: int(p.next_level_xp), CreditCap: int(p.credit_cap),
 		Hydrogen: int(p.hydrogen), HydrogenCap: int(p.hydrogen_cap), CreditsPerHour: int(p.credits_per_hour),
 		HydrogenPerHour: int(p.hydrogen_per_hour), NextIncomeSeconds: int(p.next_income_seconds),
-		Crystals: int(p.crystals), Ships: int(p.ships), ShipSlots: int(p.ship_slots),
+		Crystals: int(p.crystals), Ships: int(p.ships), ShipSlots: int(p.ship_slots), Corporation: int64(p.corporation),
 	}, nil
 }
 
