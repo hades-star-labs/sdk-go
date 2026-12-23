@@ -7,6 +7,7 @@
 #include "hslabs_fake.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static hslabs_fake_call last;
@@ -1032,4 +1033,122 @@ hslabs_result hslabs_quote_building(hslabs_client *client, const char *type, hsl
     if (strcmp(type, "Scanner") != 0) return HSLABS_REFUSED;
     *quote = (hslabs_building_quote){6041, 6042, 6043};
     return HSLABS_OK;
+}
+
+/* ---- Rebuilt stars ----
+ * A message's first byte names its kind; the second its star. The star a snapshot sets up starts at tick 10 and
+ * holds one Battleship; each scheduled orders message's bytes after the second are ticks, the order at tick 12 one the
+ * star does not take. */
+
+hslabs_result hslabs_read_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_message *out) {
+    if (!out) return HSLABS_FAILED;
+    memset(out, 0, sizeof *out);
+    if (size < 2) {
+        out->type = -1;
+        return HSLABS_OK;
+    }
+    out->kind = bytes[0];
+    out->type = bytes[0] | bytes[1] << 8;
+    strcpy(out->name, "LogicMessageFake");
+    out->star = bytes[1];
+    out->subtick = size > 2 ? bytes[2] : 0;
+    out->checksum = size > 3 ? bytes[3] : 0;
+    out->orders = size - 2;
+    out->fast_forward_seconds = 7;
+    return HSLABS_OK;
+}
+
+struct hslabs_rebuilt_star {
+    int64_t id;
+    int subtick;
+    int orders[16];
+    int order_count;
+    int due[16];
+    int due_count;
+};
+
+hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_rebuilt_star **star) {
+    *star = NULL;
+    if (size < 2 || bytes[0] != HSLABS_RECORDED_STAR_DATA) return HSLABS_REFUSED;
+    *star = calloc(1, sizeof **star);
+    (*star)->id = bytes[1];
+    (*star)->subtick = 10;
+    return HSLABS_OK;
+}
+
+void hslabs_free_rebuilt_star(hslabs_rebuilt_star *star) { free(star); }
+int64_t hslabs_rebuilt_star_id(const hslabs_rebuilt_star *star) { return star->id; }
+int hslabs_rebuilt_star_subtick(const hslabs_rebuilt_star *star) { return star->subtick; }
+int hslabs_rebuilt_star_checksum(const hslabs_rebuilt_star *star) { return star->subtick * 100; }
+int hslabs_ticks_per_second(void) { return 10; }
+
+int hslabs_rebuilt_star_schedule(hslabs_rebuilt_star *star, const uint8_t *bytes, int size, int *last_subtick) {
+    if (size < 2 || bytes[0] != HSLABS_RECORDED_SCHEDULED_ORDERS) return -1;
+    int scheduled = 0;
+    *last_subtick = star->subtick;
+    for (int i = 2; i < size && star->order_count < 16; i++) {
+        if (bytes[i] <= star->subtick) continue;
+        star->orders[star->order_count++] = bytes[i];
+        if (bytes[i] > *last_subtick) *last_subtick = bytes[i];
+        scheduled++;
+    }
+    return scheduled;
+}
+
+int hslabs_rebuilt_star_schedule_held(hslabs_rebuilt_star *star, const uint8_t *bytes, int size, int *last_subtick) {
+    if (size < 2 || bytes[0] != HSLABS_RECORDED_HELD_ORDERS) return -1;
+    *last_subtick = star->subtick + 50;
+    return 3;
+}
+
+int hslabs_rebuilt_star_due(hslabs_rebuilt_star *star) {
+    star->due_count = 0;
+    for (int i = 0; i < star->order_count; i++) {
+        if (star->orders[i] == star->subtick + 1) star->due[star->due_count++] = star->orders[i];
+    }
+    return star->due_count;
+}
+
+int hslabs_rebuilt_star_due_order(const hslabs_rebuilt_star *star, int index, hslabs_rebuilt_order *out) {
+    if (index < 0 || index >= star->due_count) return -1;
+    memset(out, 0, sizeof *out);
+    out->subtick = star->due[index];
+    strcpy(out->class_name, "LogicCommandActivateModule");
+    out->player = 77;
+    out->ship = star->due[index] == 12 ? -1 : 3;
+    strcpy(out->module, star->due[index] == 12 ? "" : "Laser");
+    out->runs = star->due[index] != 12;
+    return 0;
+}
+
+hslabs_result hslabs_rebuilt_star_tick(hslabs_rebuilt_star *star) {
+    star->subtick++;
+    return HSLABS_OK;
+}
+
+int hslabs_rebuilt_star_ships(hslabs_rebuilt_star *star) { return star ? 1 : 0; }
+
+int hslabs_rebuilt_star_ship(const hslabs_rebuilt_star *star, int index, hslabs_rebuilt_ship *out) {
+    if (!star || index != 0) return -1;
+    memset(out, 0, sizeof *out);
+    out->id = 3;
+    out->owner = 77;
+    strcpy(out->type, "Battleship");
+    out->level = 6;
+    out->hp = 900;
+    out->max_hp = 1000;
+    out->last_damaged_by = 78;
+    out->jumping = 1;
+    out->drone_lifetime_ticks = 4;
+    return 0;
+}
+
+void hslabs_rebuilt_star_player_name(const hslabs_rebuilt_star *star, int64_t player, char *name, int capacity) {
+    (void)star;
+    snprintf(name, capacity, "player %lld", (long long)player);
+}
+
+hslabs_result hslabs_rebuilt_star_read(const hslabs_rebuilt_star *star, hslabs_star_view **view) {
+    *view = star ? &the_star : NULL;
+    return star ? HSLABS_OK : HSLABS_FAILED;
 }

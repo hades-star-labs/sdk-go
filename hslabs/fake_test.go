@@ -406,3 +406,61 @@ func TestTheMessageListenerGetsEachMessageAndStopsWhenCleared(t *testing.T) {
 		t.Errorf("tapped %+v, want %+v", seen, want)
 	}
 }
+
+func TestARebuiltStarCopiesWhatTheLibraryGivesIt(t *testing.T) {
+	read, err := ReadRecordedMessage([]byte{byte(RecordedClientTurn), 9, 14, 33})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.Kind != RecordedClientTurn || read.Star != 9 || read.Subtick != 14 || read.Checksum != 33 ||
+		read.Name != "LogicMessageFake" || read.FastForwardSeconds != 7 {
+		t.Errorf("ReadRecordedMessage = %+v", read)
+	}
+	if _, err := LoadRebuiltStar([]byte{byte(RecordedOther), 9}); !errors.As(err, new(*RefusedError)) {
+		t.Errorf("loading a message that is no snapshot gave %v, want a refusal", err)
+	}
+	star, err := LoadRebuiltStar([]byte{byte(RecordedStarData), 9})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer star.Close()
+	if star.ID() != 9 || star.Subtick() != 10 || star.Checksum() != 1000 || TicksPerSecond() != 10 {
+		t.Errorf("star %d at %d, checksum %d", star.ID(), star.Subtick(), star.Checksum())
+	}
+	orders, last, err := star.Schedule([]byte{byte(RecordedScheduledOrders), 9, 8, 11, 12})
+	if err != nil || orders != 2 || last != 12 {
+		t.Errorf("Schedule = %d, %d, %v; want 2, 12", orders, last, err)
+	}
+	if _, _, err := star.Schedule([]byte{byte(RecordedHeldOrders), 9}); err == nil {
+		t.Error("scheduling a held orders message as scheduled orders was taken")
+	}
+	ship := ObjectID(3)
+	if due := star.Due(); !reflect.DeepEqual(due, []RebuiltOrder{{
+		Subtick: 11, Class: "LogicCommandActivateModule", Player: 77, Ship: &ship, Module: "Laser", Runs: true,
+	}}) {
+		t.Errorf("Due = %+v", due)
+	}
+	if err := star.Tick(); err != nil || star.Subtick() != 11 {
+		t.Errorf("Tick: %v, at %d", err, star.Subtick())
+	}
+	if due := star.Due(); len(due) != 1 || due[0].Runs || due[0].Ship != nil {
+		t.Errorf("the order at 12 = %+v, want one the star does not take, naming no ship", due)
+	}
+	held, heldLast, err := star.ScheduleHeld([]byte{byte(RecordedHeldOrders), 9})
+	if err != nil || held != 3 || heldLast != 61 {
+		t.Errorf("ScheduleHeld = %d, %d, %v", held, heldLast, err)
+	}
+	want := []RebuiltShip{{
+		ID: 3, Owner: 77, Type: "Battleship", Level: 6, HP: 900, MaxHP: 1000, LastDamagedBy: 78, Jumping: true,
+		DroneLifetimeTicks: 4,
+	}}
+	if ships := star.Ships(); !reflect.DeepEqual(ships, want) {
+		t.Errorf("Ships = %+v", ships)
+	}
+	if star.PlayerName(77) != "player 77" {
+		t.Errorf("PlayerName = %q", star.PlayerName(77))
+	}
+	if view, err := star.Read(); err != nil || view.ID != 5001 {
+		t.Errorf("Read = %+v, %v", view, err)
+	}
+}

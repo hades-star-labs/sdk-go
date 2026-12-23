@@ -9,6 +9,8 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 - The star and player views give what the Yellow Star's and Quantum Star's screens show: levels and timers, moons,
   shipment and hold details, the HUD's numbers, and a Quantum Star's data, gates, players, log and bases.
+- `LoadRebuiltStar` and `ReadRecordedMessage`: a star set up from its snapshot message and played on offline with the
+  orders the server confirmed.
 - `SetMessageListener` gives every message the client sends and receives, for recording sessions.
 - `Client.ReadTables` gives the game's tables a plan reads, and `Client.QuoteBuilding` what buying a building costs in
   the star now.
