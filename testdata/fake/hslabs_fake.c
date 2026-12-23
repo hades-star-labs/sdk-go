@@ -409,6 +409,8 @@ void hslabs_step(hslabs_client *client) {
     record("step");
 }
 
+static int status_asked, visit_stopped;
+
 int hslabs_connection_state(hslabs_client *client, hslabs_connection *connection) {
     if (!client) return -1;
     memset(connection, 0, sizeof *connection);
@@ -424,7 +426,104 @@ int hslabs_connection_state(hslabs_client *client, hslabs_connection *connection
     connection->maintenance = 1;
     connection->reload_requested = 1;
     snprintf(connection->lost_text, sizeof connection->lost_text, "lost for a test");
+    /* The status and a refused visit once asked for and given up. */
+    connection->status_received = status_asked;
+    connection->white_star_count = status_asked ? 2 : 0;
+    connection->white_stars[0] = status_asked ? 4005 : 0;
+    connection->white_stars[1] = status_asked ? 4006 : 0;
+    connection->visit_refused = visit_stopped;
     return 0;
+}
+
+hslabs_result hslabs_stop_visit(hslabs_client *client, hslabs_outcome *outcome) {
+    (void)client;
+    record("stop_visit");
+    visit_stopped = 1;
+    return answer(1, outcome);
+}
+
+hslabs_result hslabs_ask_star_status(hslabs_client *client, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("ask_star_status");
+    status_asked = send;
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_ask_held_orders(hslabs_client *client, int64_t star, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("ask_held_orders");
+    arg((long long)star);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_ask_members(hslabs_client *client, int64_t corporation, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("ask_members");
+    arg((long long)corporation);
+    return answer(send, outcome);
+}
+
+/* Two held orders, two members, 70 fight events (more than one batch) and one tally, each field its own value. */
+hslabs_result hslabs_read_held_orders(hslabs_client *client, hslabs_held_order *orders, int capacity, int *count,
+                                      int *answers) {
+    if (!client) return HSLABS_NO_STAR;
+    *count = 2;
+    *answers = 3;
+    for (int i = 0; i < 2 && i < capacity && orders; i++) {
+        orders[i].subtick = 5001 + i;
+        orders[i].player = 5003 + i;
+        snprintf(orders[i].command, sizeof orders[i].command, "%s", i ? "ActivateModule" : "SetStaticObjectWaypoint");
+        orders[i].target = i ? -1 : 5005;
+    }
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_read_member_levels(hslabs_client *client, int64_t *players, int *levels, int capacity, int *count,
+                                        int *answers) {
+    if (!client) return HSLABS_NO_STAR;
+    *count = 2;
+    *answers = 1;
+    for (int i = 0; i < 2 && i < capacity; i++) {
+        if (players) players[i] = 6001 + i;
+        if (levels) levels[i] = 10 + i;
+    }
+    return HSLABS_OK;
+}
+
+static int fights_on, fight_events_left;
+
+void hslabs_record_fights(hslabs_client *client, int on) {
+    (void)client;
+    record("record_fights");
+    arg(on);
+    fights_on = on;
+    fight_events_left = on ? 70 : 0;
+}
+
+hslabs_result hslabs_take_fight_events(hslabs_client *client, hslabs_fight_event *events, int capacity, int *count) {
+    *count = 0;
+    if (!client) return HSLABS_NO_STAR;
+    while (fight_events_left > 0 && *count < capacity) {
+        hslabs_fight_event *e = &events[(*count)++];
+        memset(e, 0, sizeof *e);
+        e->kind = fight_events_left % 4;
+        snprintf(e->ship, sizeof e->ship, "Battleship");
+        e->level = 7001;
+        e->owner = 7002;
+        e->by = 7003;
+        e->cost = 7004;
+        fight_events_left--;
+    }
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_take_fight_tallies(hslabs_client *client, hslabs_fight_tally *tallies, int capacity, int *count) {
+    *count = 0;
+    if (!client) return HSLABS_NO_STAR;
+    if (!fights_on || capacity < 1) return HSLABS_OK;
+    tallies[0] = (hslabs_fight_tally){8001, 8002, 8003, 8004, 8005, 8006, 8007};
+    *count = 1;
+    return HSLABS_OK;
 }
 
 static int account_call(const char *name, const char *state, const char *code, int (*stop)(void *), void *context,

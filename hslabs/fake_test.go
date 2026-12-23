@@ -78,6 +78,8 @@ func TestEachOrderPassesItsFieldsInTheCAPIsOrder(t *testing.T) {
 		{SwapStoredArtifacts{Storage: 71, Artifact: 72, With: 73}, "swap_stored_artifacts", []int64{71, 72, 73}, ""},
 		{LockStoredArtifact{Storage: 74, Artifact: 75, Locked: true}, "lock_stored_artifact", []int64{74, 75, 1}, ""},
 		{VisitStar{Star: 9000000001}, "visit_star", []int64{9000000001}, ""},
+		{AskForHeldOrders{Star: 9000000002}, "ask_held_orders", []int64{9000000002}, ""},
+		{AskForMembers{Corporation: 9000000003}, "ask_members", []int64{9000000003}, ""},
 		{SetMinerProgram{Miner: 76, Sectors: []Hex{{77, 78}, {79, 80}}}, "set_miner_program", []int64{76, 2, 77, 78, 79, 80}, ""},
 		{SetMinerProgram{Miner: 76}, "set_miner_program", []int64{76, 0}, ""},
 		{BuyBuilding{Type: "ShortRangeScanner", At: Point{81, 82}}, "buy_building", []int64{81, 82, 0, 0, 0}, "ShortRangeScanner"},

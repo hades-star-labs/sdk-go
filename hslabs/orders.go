@@ -411,6 +411,34 @@ func (x VisitStar) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.h
 	return C.hslabs_visit_star(c, C.int64_t(x.Star), send, o)
 }
 
+// AskForStarStatus asks the server for the corporation's star status, as the game's White Star screen does: the
+// Quantum Star's id and the White Stars it is in, which Client.State then gives.
+type AskForStarStatus struct{}
+
+func (x AskForStarStatus) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_ask_star_status(c, send, o)
+}
+
+// AskForHeldOrders asks the server for the orders the corporation holds for later ticks of one of its White Stars, as
+// the game's time machine does; Client.HeldOrders then gives them.
+type AskForHeldOrders struct {
+	Star StarID
+}
+
+func (x AskForHeldOrders) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_ask_held_orders(c, C.int64_t(x.Star), send, o)
+}
+
+// AskForMembers asks the server for a corporation's member list, as the corporation screen does; Client.MemberLevels
+// then gives each member's Red Star level.
+type AskForMembers struct {
+	Corporation int64
+}
+
+func (x AskForMembers) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_ask_members(c, C.int64_t(x.Corporation), send, o)
+}
+
 // SetMinerProgram programs a Miner of the player's: the sectors in the order it clears them.
 type SetMinerProgram struct {
 	Miner   ObjectID

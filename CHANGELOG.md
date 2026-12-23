@@ -7,6 +7,10 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `AskForStarStatus`, `AskForHeldOrders` and `AskForMembers`, with `Client.WhiteStars`, `HeldOrders` and `MemberLevels`
+  to read the answers; `Connection.StatusReceived` and `VisitRefused`; `Client.StopVisit`.
+- `Client.RecordFights`, `TakeFightEvents` and `TakeFightTallies`: a fight's kills, losses, jumps and refreshes and each
+  player's damage and hydrogen.
 - `Client.TablesChecksum`: the data tables' checksum the client sends the server when it connects.
 - `Ship.DroneBay`, `Ship.DroneRoot` and `Module.LaunchesDrone`; `Client.SectorAt`, `DroneSectors` and `DesignHold`; `Outcome.Shipments`.
 - `Object.ShipmentTimer`: the ticks to its next firing, its period and whether it makes shipments now.

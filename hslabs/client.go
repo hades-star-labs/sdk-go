@@ -123,6 +123,8 @@ type Connection struct {
 	Maintenance     bool   // the server is in maintenance
 	ReloadRequested bool   // the server sent new data tables: close the client and open it again
 	LostText        string // the reason in words
+	StatusReceived  bool   // the server has sent the corporation's star status (AskForStarStatus asks)
+	VisitRefused    bool   // the server would not open the star last visited
 }
 
 // InAStar reports whether the client is logged in and settled in a star, ready to read and act.
@@ -140,7 +142,26 @@ func (c *Client) State() Connection {
 		InTransition: s.in_transition != 0, Star: StarID(s.star), QuantumStar: StarID(s.quantum_star),
 		Lost: s.lost != 0, LostReason: int(s.lost_reason), LostFinal: s.lost_final != 0,
 		Maintenance: s.maintenance != 0, ReloadRequested: s.reload_requested != 0, LostText: C.GoString(&s.lost_text[0]),
+		StatusReceived: s.status_received != 0, VisitRefused: s.visit_refused != 0,
 	}
+}
+
+// WhiteStars gives the White Stars the corporation is in, as the last star status gave them (AskForStarStatus asks).
+func (c *Client) WhiteStars() []StarID {
+	if c.c == nil {
+		return nil
+	}
+	var s C.hslabs_connection
+	run(func() { C.hslabs_connection_state(c.c, &s) })
+	n := min(int(s.white_star_count), len(s.white_stars))
+	if n <= 0 {
+		return nil
+	}
+	stars := make([]StarID, 0, n)
+	for _, star := range s.white_stars[:n] {
+		stars = append(stars, StarID(star))
+	}
+	return stars
 }
 
 // Plan runs the game's own checks on an order and returns what it would cost, sending nothing. It returns a
