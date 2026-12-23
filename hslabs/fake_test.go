@@ -152,6 +152,18 @@ func TestEachResultGivesItsError(t *testing.T) {
 	}
 }
 
+func TestMovePathGivesTheHubsInOrder(t *testing.T) {
+	client := openFake(t)
+	got, err := client.MovePath(333, 850)
+	if err != nil || !slices.Equal(got, []ObjectID{865, 850}) {
+		t.Errorf("MovePath(333, 850) = %v, %v, want [865 850]", got, err)
+	}
+	var refused *RefusedError
+	if _, err := client.MovePath(1, 2); !errors.As(err, &refused) {
+		t.Errorf("MovePath with no move = %v, want a *RefusedError", err)
+	}
+}
+
 func TestCounterReadsTheCounterAlone(t *testing.T) {
 	client := openFake(t)
 	if got, err := client.Counter(); err != nil || got != 5001 {

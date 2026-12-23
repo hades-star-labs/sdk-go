@@ -383,6 +383,38 @@ func (c *Client) Counter() (int, error) {
 	return int(counter), nil
 }
 
+// MovePath reads the warp lane hubs a move of ship to destination would fly through, in order, as the client's own
+// lane search gives them to the move MoveShip makes: empty for a straight flight. It returns a *RefusedError when there
+// is no such move (no such ship or object, or the game has none there), and ErrNoStar when the client is in no star.
+func (c *Client) MovePath(ship, destination ObjectID) ([]ObjectID, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var r C.hslabs_result
+	var hubs []C.int
+	run(func() {
+		var count C.int
+		r = C.hslabs_read_move_path(c.c, C.int(ship), C.int(destination), nil, 0, &count)
+		if r != C.HSLABS_OK || count == 0 {
+			return
+		}
+		hubs = make([]C.int, int(count))
+		r = C.hslabs_read_move_path(c.c, C.int(ship), C.int(destination), &hubs[0], count, &count)
+		hubs = hubs[:min(int(count), len(hubs))]
+	})
+	if r == C.HSLABS_REFUSED {
+		return nil, &RefusedError{Reason: "the game has no such move"}
+	}
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	path := make([]ObjectID, 0, len(hubs))
+	for _, hub := range hubs {
+		path = append(path, ObjectID(hub))
+	}
+	return path, nil
+}
+
 // ReadStar reads the star the client is in. It returns ErrNoStar when the client is in none.
 func (c *Client) ReadStar() (*Star, error) {
 	if c.c == nil {

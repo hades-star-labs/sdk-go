@@ -539,6 +539,18 @@ hslabs_result hslabs_read_star(hslabs_client *client, hslabs_star_view **view) {
     return HSLABS_OK;
 }
 
+hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destination, int *hubs, int capacity,
+                                    int *count) {
+    static const int path[] = {865, 850};
+    *count = 0;
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    if (ship != 333 || destination != 850) return HSLABS_REFUSED;
+    for (int i = 0; hubs && i < capacity && i < 2; i++) hubs[i] = path[i];
+    *count = 2;
+    return HSLABS_OK;
+}
+
 hslabs_result hslabs_read_counter(hslabs_client *client, int *counter) {
     if (!client) return HSLABS_NO_STAR;
     if (next_result != HSLABS_PLANNED) return next_result;

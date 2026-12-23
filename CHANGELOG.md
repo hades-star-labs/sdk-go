@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `Client.MovePath`: the warp lane hubs a move would fly through, as the client's lane search gives them.
 - `Client.Counter`: the star's generation counter read alone, for a loop that follows each roll.
 - `Ship.Refittable`: whether a saved design can be put on the ship now, as the ship screen offers its refit.
 - `Client.Replay`: a recorded login and star data put a client that never connected in that star, offline.
