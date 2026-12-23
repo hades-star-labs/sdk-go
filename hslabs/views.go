@@ -132,6 +132,7 @@ type Sector struct {
 	ScannedBy       ObjectID    // the player's scanner revealing it now, or None
 	ScanSecondsLeft int         // when one is: the seconds until it is revealed
 	Scannable       bool        // hidden, but next to one of the player's idle scanners, which could reveal it
+	NextFieldTicks  int         // the ticks until an asteroid field next grows back in it
 	Data            *SectorData // once revealed: what it is; nil before
 	// PlanetsAndMoons, AsteroidFields and Buildings are the ids of what the sector holds, in the game's order.
 	PlanetsAndMoons []ObjectID
@@ -146,6 +147,7 @@ type Ship struct {
 	Type              string // its data name, such as "Transport"
 	Level             int
 	Drone             bool
+	WhiteStarOnly     bool // for White Stars only, or docked at the White Star Scanner
 	Position          Point
 	HP, MaxHP         int
 	DockedAt          ObjectID // the object it is docked at, or None
@@ -179,6 +181,8 @@ type Module struct {
 	Ready         bool   // the player's own ships: its button can be pressed now
 	NotReady      string // why not, in the game's words when it has them
 	NotReadyID    string // the game's text id for why not (TID_...), or empty
+	SpeedsMining  bool   // a Mining slot's module that speeds mining, such as Mining Boost
+	Unlocked      bool   // the player's own ships: the player has unlocked the module
 }
 
 // Miner is what a Miner is doing.
@@ -190,6 +194,9 @@ type Miner struct {
 	CapacityFP3   int      // its hold, in thousandths
 	Program       []Hex
 	ProgramLength int // how many sectors a program of it takes
+	// WaitingForStorage: docked after unloading, waiting for the server's word on the hydrogen storage before it takes
+	// up its program again.
+	WaitingForStorage bool
 }
 
 // Shipment is a shipment or artifact, as the trade and artifact dialogs list it.
@@ -269,6 +276,7 @@ type Object struct {
 	Scanner           *Scanner       // for a building that scans sectors; nil for other objects
 	Moon              *Moon          // for a moon; nil for other objects
 	HydrogenLeft      *int           // for an asteroid field: the whole hydrogen left in it for the viewing player
+	HydrogenLeftFP3   *int           // the same in thousandths
 	MakesShipments    bool           // it makes shipments
 	MaxShipments      int            // the most shipments it offers at once
 	CanMakeShipments  bool           // it could make shipments now
@@ -554,8 +562,8 @@ func readObjectDetails(o *C.hslabs_object, object *Object) {
 		}
 	}
 	if o.has_hydrogen_left != 0 {
-		left := int(o.hydrogen_left)
-		object.HydrogenLeft = &left
+		left, fp3 := int(o.hydrogen_left), int(o.hydrogen_left_fp3)
+		object.HydrogenLeft, object.HydrogenLeftFP3 = &left, &fp3
 	}
 	object.StorageMax = int(o.storage_max)
 	if o.transfer != 0 {
@@ -581,7 +589,7 @@ func readSector(view *C.hslabs_star_view, i C.int, s *C.hslabs_sector) Sector {
 	sector := Sector{
 		Hex: Hex{int(s.q), int(s.r)}, Center: Point{int(s.x), int(s.y)},
 		Explored: s.explored != 0, Cerberus: s.cerberus != 0, ScannedBy: ObjectID(s.scanned_by),
-		ScanSecondsLeft: int(s.scan_seconds_left), Scannable: s.scannable != 0,
+		ScanSecondsLeft: int(s.scan_seconds_left), Scannable: s.scannable != 0, NextFieldTicks: int(s.next_field_ticks),
 	}
 	if s.has_data != 0 {
 		data := &SectorData{
@@ -621,7 +629,7 @@ func readSector(view *C.hslabs_star_view, i C.int, s *C.hslabs_sector) Sector {
 func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 	ship := Ship{
 		ID: ObjectID(s.id), Owner: PlayerID(s.owner), Type: C.GoString(&s._type[0]), Level: int(s.level),
-		Drone: s.drone != 0, Position: Point{int(s.x), int(s.y)}, HP: int(s.hp), MaxHP: int(s.max_hp),
+		Drone: s.drone != 0, WhiteStarOnly: s.white_star_only != 0, Position: Point{int(s.x), int(s.y)}, HP: int(s.hp), MaxHP: int(s.max_hp),
 		DockedAt: ObjectID(s.docked_at), Travelling: s.travelling != 0, PreparingToDepart: s.preparing_to_depart != 0,
 		HoldUsed: int(s.hold_used), HoldSize: int(s.hold_size),
 	}
@@ -647,6 +655,7 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 				Type: C.GoString(&m._type[0]), Slot: int(m.slot),
 				Level: int(m.level), CooldownTicks: int(m.cooldown_ticks), ActiveTicks: int(m.active_ticks),
 				Ready: m.ready != 0, NotReady: C.GoString(&m.not_ready[0]), NotReadyID: C.GoString(&m.not_ready_id[0]),
+				SpeedsMining: m.speeds_mining != 0, Unlocked: m.unlocked != 0,
 			})
 		}
 	}
@@ -661,6 +670,7 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 		miner := &Miner{
 			Mining: mi.mining != 0, TargetField: ObjectID(mi.target_field),
 			HydrogenFP3: int(mi.hydrogen_fp3), CapacityFP3: int(mi.capacity_fp3), ProgramLength: int(mi.program_length),
+			WaitingForStorage: mi.waiting_for_storage != 0,
 		}
 		if miner.Mining {
 			miner.MiningSector = Hex{int(mi.mining_q), int(mi.mining_r)}

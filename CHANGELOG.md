@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- The views mining reads: `Sector.NextFieldTicks`, `Object.HydrogenLeftFP3`, `Miner.WaitingForStorage`,
+  `Module.SpeedsMining` and `Module.Unlocked`, and `Ship.WhiteStarOnly`.
 - The star and player views give what the Yellow Star's and Quantum Star's screens show: levels and timers, moons,
   shipment and hold details, the HUD's numbers, and a Quantum Star's data, gates, players, log and bases.
 - `LoadRebuiltStar` and `ReadRecordedMessage`: a star set up from its snapshot message and played on offline with the

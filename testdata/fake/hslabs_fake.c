@@ -648,6 +648,7 @@ int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *
     out->field_count = 1;
     out->building_count = 1;
     out->scannable = 1;
+    out->next_field_ticks = 5109;
     return 0;
 }
 
@@ -705,6 +706,7 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->shipment_drone = 1;
     out->drone_hydrogen = 5212;
     out->drone_seconds_left = 5213;
+    out->white_star_only = 1;
     return 0;
 }
 
@@ -757,13 +759,15 @@ int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, h
     out->ready = 1;
     snprintf(out->not_ready, sizeof out->not_ready, "not ready for a test");
     snprintf(out->not_ready_id, sizeof out->not_ready_id, "TID_TEST");
+    out->speeds_mining = 1;
+    out->unlocked = 1;
     return 0;
 }
 
 int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner *out) {
     (void)view;
     if (one(ship)) return -1;
-    *out = (hslabs_miner){1, 5601, 5602, 5603, 5604, 5605, 1, 5606};
+    *out = (hslabs_miner){1, 5601, 5602, 5603, 5604, 5605, 1, 5606, 1};
     return 0;
 }
 
@@ -827,6 +831,7 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->orbit_period_seconds = 5754;
     out->has_hydrogen_left = 1;
     out->hydrogen_left = 5755;
+    out->hydrogen_left_fp3 = 5755123;
     out->makes_shipments = 1;
     out->max_shipments = 5756;
     out->can_make_shipments_now = 1;

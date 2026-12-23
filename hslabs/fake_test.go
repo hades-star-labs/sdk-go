@@ -165,7 +165,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 		}
 	}
 	researched := shipment(5732)
-	level, hydrogen := 5740, 5755
+	level, hydrogen, hydrogenFP3 := 5740, 5755, 5755123
 	info := func(base int) PlayerInfo {
 		return PlayerInfo{ID: PlayerID(base), Name: fmt.Sprintf("Player %d", base), RedStarLevel: base + 1}
 	}
@@ -187,17 +187,19 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			Position: Point{5066, 5067}, Channel: 5068,
 		}},
 		Ships: []Ship{{
-			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, Position: Point{5204, 5205},
-			HP: 5206, MaxHP: 5207, DockedAt: 5208, Travelling: true, PreparingToDepart: true,
+			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, WhiteStarOnly: true,
+			Position: Point{5204, 5205},
+			HP:       5206, MaxHP: 5207, DockedAt: 5208, Travelling: true, PreparingToDepart: true,
 			Route: []Waypoint{{Object: 5301, Position: Point{5302, 5303}}},
 			Cargo: []Shipment{shipment(5401)},
 			Modules: []Module{{
 				Type: "MiningBoost", Slot: 5501, Level: 5502, CooldownTicks: 5503, ActiveTicks: 5504,
-				Ready: true, NotReady: "not ready for a test", NotReadyID: "TID_TEST",
+				Ready: true, NotReady: "not ready for a test", NotReadyID: "TID_TEST", SpeedsMining: true,
+				Unlocked: true,
 			}},
 			Miner: &Miner{
 				Mining: true, MiningSector: Hex{5601, 5602}, TargetField: 5603, HydrogenFP3: 5604,
-				CapacityFP3: 5605, Program: []Hex{{5607, 5608}}, ProgramLength: 5606,
+				CapacityFP3: 5605, Program: []Hex{{5607, 5608}}, ProgramLength: 5606, WaitingForStorage: true,
 			},
 			Wears:    []int{5609},
 			HoldUsed: 5210, HoldSize: 5211, ShipmentDrone: &ShipmentDrone{Hydrogen: 5212, SecondsLeft: 5213},
@@ -221,6 +223,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 				Size: 5748, Planet: 5749, Center: Point{5750, 5751}, Radius: 5752, Angle: 5753, PeriodSeconds: 5754,
 			},
 			HydrogenLeft:     &hydrogen,
+			HydrogenLeftFP3:  &hydrogenFP3,
 			MakesShipments:   true,
 			MaxShipments:     5756,
 			CanMakeShipments: true,
@@ -232,7 +235,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 		}},
 		Sectors: []Sector{{
 			Hex: Hex{5101, 5102}, Center: Point{5103, 5104}, Explored: true, Cerberus: true,
-			ScannedBy: 5105, ScanSecondsLeft: 5106, Scannable: true,
+			ScannedBy: 5105, ScanSecondsLeft: 5106, Scannable: true, NextFieldTicks: 5109,
 			Data: &SectorData{
 				Index: 5107, Name: "SL4_1", PlanetTypes: []string{"gas_lv2"}, Bases: 5108, BlueStarAnomaly: true,
 			},
