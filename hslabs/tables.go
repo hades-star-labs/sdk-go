@@ -14,6 +14,7 @@ type Tables struct {
 	BuildingTypes     []BuildingType  // in table order
 	PlanetUpgrades    []PlanetUpgrade // by level, from 0
 	RedStarScanner    string          // the Red Star scanner's building type
+	HydrogenUnit      int             // a unit of hydrogen in the game's fixed point
 }
 
 // SectorRow is a row of the Yellow Star sector table: what a scan can reveal. A scan reveals a fixed row (Weight of
@@ -79,7 +80,7 @@ func cText(read func(*C.char, C.int) C.int) (string, bool) {
 func readTables(view *C.hslabs_tables_view) *Tables {
 	var info C.hslabs_tables
 	C.hslabs_tables_info(view, &info)
-	tables := &Tables{RedStarScanner: C.GoString(&info.red_star_scanner[0])}
+	tables := &Tables{RedStarScanner: C.GoString(&info.red_star_scanner[0]), HydrogenUnit: int(info.hydrogen_unit)}
 	for i := C.int(0); i < info.sector_row_count; i++ {
 		var r C.hslabs_sector_row
 		if C.hslabs_tables_sector_row(view, i, &r) != 0 {

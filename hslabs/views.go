@@ -166,6 +166,11 @@ type Ship struct {
 	// Refittable reports whether a saved design can be put on it here now, as the ship screen offers its refit:
 	// refits allowed, a Yellow Star, its owner's ship, no jump pending, not a corporation flagship.
 	Refittable bool
+	// HydrogenPer5000 is the hydrogen it uses per 5000 of distance, in thousandths, as a move is costed; 0 for a ship
+	// that is not a capital ship.
+	HydrogenPer5000 int
+	// RushDiscount is the hydrogen discount its Rush module gives a move in a Yellow Star, in percent; 0 with no Rush.
+	RushDiscount int
 }
 
 // Waypoint is a point of a ship's route.
@@ -282,6 +287,9 @@ type Object struct {
 	HydrogenLeftFP3   *int           // the same in thousandths
 	MakesShipments    bool           // it makes shipments
 	MaxShipments      int            // the most shipments it offers at once
+	HoldsShipments    bool           // ships can leave shipments here
+	FreeRoom          int            // for one that holds shipments: the shipment slots free, overload allowed
+	Dock              Point          // where a ship docks at it
 	CanMakeShipments  bool           // it could make shipments now
 	StorageMax        int            // for a building that stores artifacts: the most it holds
 	Transfer          *Transfer      // for a building that transfers artifacts
@@ -381,6 +389,46 @@ func (c *Client) Counter() (int, error) {
 		return 0, err
 	}
 	return int(counter), nil
+}
+
+// Leg is a leg between two objects as the game's client flies it: through the warp lanes its search takes, else
+// straight, a straight leg crossing a sector no one has explored being no leg the client sends.
+type Leg struct {
+	Hubs              []ObjectID // the hubs flown through, in order; empty for a straight leg
+	Distance          int64      // the distance flown: through the hubs, their linked jumps free, or straight
+	Straight          int        // the straight distance between the docks
+	CrossesUnexplored bool       // the straight line crosses a sector no one has explored
+}
+
+// Leg reads the leg from one object's dock to another's. It returns ErrNotFound for no such object and ErrNoStar
+// when the client is in no star.
+func (c *Client) Leg(from, to ObjectID) (*Leg, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var r C.hslabs_result
+	var leg C.hslabs_leg
+	var hubs []C.int
+	run(func() {
+		r = C.hslabs_read_leg(c.c, C.int(from), C.int(to), &leg, nil, 0)
+		if r != C.HSLABS_OK || leg.hubs == 0 {
+			return
+		}
+		hubs = make([]C.int, int(leg.hubs))
+		r = C.hslabs_read_leg(c.c, C.int(from), C.int(to), &leg, &hubs[0], C.int(len(hubs)))
+		hubs = hubs[:min(int(leg.hubs), len(hubs))]
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	out := &Leg{
+		Hubs: make([]ObjectID, 0, len(hubs)), Distance: int64(leg.distance), Straight: int(leg.straight),
+		CrossesUnexplored: leg.crosses_unexplored != 0,
+	}
+	for _, hub := range hubs {
+		out.Hubs = append(out.Hubs, ObjectID(hub))
+	}
+	return out, nil
 }
 
 // MovePath reads the warp lane hubs a move of ship to destination would fly through, in order, as the client's own
@@ -633,6 +681,9 @@ func readObjectDetails(o *C.hslabs_object, object *Object) {
 	object.Upgrading = o.upgrading != 0
 	object.MakesShipments = o.makes_shipments != 0
 	object.MaxShipments = int(o.max_shipments)
+	object.HoldsShipments = o.holds_shipments != 0
+	object.FreeRoom = int(o.free_room)
+	object.Dock = Point{X: int(o.dock_x), Y: int(o.dock_y)}
 	object.CanMakeShipments = o.can_make_shipments_now != 0
 }
 
@@ -683,6 +734,7 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 		Drone: s.drone != 0, WhiteStarOnly: s.white_star_only != 0, Position: Point{int(s.x), int(s.y)}, HP: int(s.hp), MaxHP: int(s.max_hp),
 		DockedAt: ObjectID(s.docked_at), Travelling: s.travelling != 0, PreparingToDepart: s.preparing_to_depart != 0,
 		HoldUsed: int(s.hold_used), HoldSize: int(s.hold_size), Refittable: s.refittable != 0,
+		HydrogenPer5000: int(s.hydrogen_per_5000), RushDiscount: int(s.rush_discount),
 	}
 	if s.shipment_drone != 0 {
 		ship.ShipmentDrone = &ShipmentDrone{Hydrogen: int(s.drone_hydrogen), SecondsLeft: int(s.drone_seconds_left)}

@@ -164,6 +164,18 @@ func TestMovePathGivesTheHubsInOrder(t *testing.T) {
 	}
 }
 
+func TestLegGivesTheHubsAndDistances(t *testing.T) {
+	client := openFake(t)
+	got, err := client.Leg(333, 850)
+	want := &Leg{Hubs: []ObjectID{865, 850}, Distance: 7001, Straight: 7002, CrossesUnexplored: true}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Leg(333, 850) = %+v, %v, want %+v", got, err, want)
+	}
+	if _, err := client.Leg(1, 2); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Leg between no objects = %v, want ErrNotFound", err)
+	}
+}
+
 func TestCounterReadsTheCounterAlone(t *testing.T) {
 	client := openFake(t)
 	if got, err := client.Counter(); err != nil || got != 5001 {
@@ -210,6 +222,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 		}},
 		Ships: []Ship{{
 			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, WhiteStarOnly: true, Refittable: true,
+			HydrogenPer5000: 5221, RushDiscount: 5222,
 			Position: Point{5204, 5205},
 			HP:       5206, MaxHP: 5207, DockedAt: 5208, Travelling: true, PreparingToDepart: true,
 			Route: []Waypoint{{Object: 5301, Position: Point{5302, 5303}}},
@@ -248,6 +261,9 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			HydrogenLeftFP3:  &hydrogenFP3,
 			MakesShipments:   true,
 			MaxShipments:     5756,
+			HoldsShipments:   true,
+			FreeRoom:         5771,
+			Dock:             Point{X: 5772, Y: 5773},
 			CanMakeShipments: true,
 			StorageMax:       5757,
 			Transfer:         &Transfer{HydrogenDeposit: 5758, Auto: true},
@@ -396,6 +412,7 @@ func TestReadTablesCopiesEveryField(t *testing.T) {
 		}},
 		PlanetUpgrades: []PlanetUpgrade{{Cost: 6031, Seconds: 6032, RedStarLevel: 6033}},
 		RedStarScanner: "RedStarScanner",
+		HydrogenUnit:   1000,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("ReadTables:\n got %+v\nwant %+v", *got, *want)

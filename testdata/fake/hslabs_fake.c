@@ -539,6 +539,20 @@ hslabs_result hslabs_read_star(hslabs_client *client, hslabs_star_view **view) {
     return HSLABS_OK;
 }
 
+hslabs_result hslabs_read_leg(hslabs_client *client, int from, int to, hslabs_leg *leg, int *hubs, int capacity) {
+    static const int path[] = {865, 850};
+    memset(leg, 0, sizeof *leg);
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    if (from != 333 || to != 850) return HSLABS_NOT_FOUND;
+    for (int i = 0; hubs && i < capacity && i < 2; i++) hubs[i] = path[i];
+    leg->distance = 7001;
+    leg->straight = 7002;
+    leg->crosses_unexplored = 1;
+    leg->hubs = 2;
+    return HSLABS_OK;
+}
+
 hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destination, int *hubs, int capacity,
                                     int *count) {
     static const int path[] = {865, 850};
@@ -732,6 +746,8 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->drone_seconds_left = 5213;
     out->white_star_only = 1;
     out->refittable = 1;
+    out->hydrogen_per_5000 = 5221;
+    out->rush_discount = 5222;
     return 0;
 }
 
@@ -859,6 +875,10 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->hydrogen_left_fp3 = 5755123;
     out->makes_shipments = 1;
     out->max_shipments = 5756;
+    out->holds_shipments = 1;
+    out->free_room = 5771;
+    out->dock_x = 5772;
+    out->dock_y = 5773;
     out->can_make_shipments_now = 1;
     out->storage_max = 5757;
     out->transfer = 1;
@@ -986,6 +1006,7 @@ void hslabs_tables_info(const hslabs_tables_view *tables, hslabs_tables *out) {
     out->building_type_count = 1;
     out->planet_upgrade_count = 1;
     snprintf(out->red_star_scanner, sizeof out->red_star_scanner, "RedStarScanner");
+    out->hydrogen_unit = 1000;
 }
 
 int hslabs_tables_sector_row(const hslabs_tables_view *tables, int row, hslabs_sector_row *out) {
