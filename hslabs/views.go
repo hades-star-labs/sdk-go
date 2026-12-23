@@ -188,7 +188,7 @@ type Module struct {
 // Miner is what a Miner is doing.
 type Miner struct {
 	Mining        bool
-	MiningSector  Hex      // the sector it mines in, when Mining
+	MiningSector  *Hex     // the sector it mines in, when Mining and the game names one; nil otherwise
 	TargetField   ObjectID // the asteroid field it last made for, or None
 	HydrogenFP3   int      // aboard, in thousandths
 	CapacityFP3   int      // its hold, in thousandths
@@ -672,8 +672,8 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 			HydrogenFP3: int(mi.hydrogen_fp3), CapacityFP3: int(mi.capacity_fp3), ProgramLength: int(mi.program_length),
 			WaitingForStorage: mi.waiting_for_storage != 0,
 		}
-		if miner.Mining {
-			miner.MiningSector = Hex{int(mi.mining_q), int(mi.mining_r)}
+		if mi.has_mining_sector != 0 {
+			miner.MiningSector = &Hex{int(mi.mining_q), int(mi.mining_r)}
 		}
 		for j := C.int(0); j < mi.program_count; j++ {
 			var q, r C.int

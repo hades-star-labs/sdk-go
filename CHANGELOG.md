@@ -35,6 +35,9 @@ All notable changes to this project are documented in this file. The format foll
   names, so `Start` is optional; `Start` and the folder need only the game's library.
 - A test that the game's runtime and Go share a process, and an example that prints your star.
 
+### Changed
+- `Miner.MiningSector` is a `*Hex`, nil when the game names no sector for a Miner at work.
+
 ### Fixed
 - A call made while the game thread was busy with another goroutine's ran at once on the caller's thread; it now
   waits its turn on the game thread.

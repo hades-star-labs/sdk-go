@@ -772,7 +772,7 @@ int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, h
 int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner *out) {
     (void)view;
     if (one(ship)) return -1;
-    *out = (hslabs_miner){1, 5601, 5602, 5603, 5604, 5605, 1, 5606, 1};
+    *out = (hslabs_miner){1, 5601, 5602, 5603, 5604, 5605, 1, 5606, 1, 1};
     return 0;
 }
 

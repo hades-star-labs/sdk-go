@@ -198,7 +198,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 				Unlocked: true,
 			}},
 			Miner: &Miner{
-				Mining: true, MiningSector: Hex{5601, 5602}, TargetField: 5603, HydrogenFP3: 5604,
+				Mining: true, MiningSector: &Hex{5601, 5602}, TargetField: 5603, HydrogenFP3: 5604,
 				CapacityFP3: 5605, Program: []Hex{{5607, 5608}}, ProgramLength: 5606, WaitingForStorage: true,
 			},
 			Wears:    []int{5609},
