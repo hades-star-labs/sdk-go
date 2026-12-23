@@ -367,6 +367,22 @@ func shipmentOf(s *C.hslabs_shipment) Shipment {
 	}
 }
 
+// Counter reads the star's generation counter now, alone: what a scan reveals its sector from, as Star.Counter gives
+// it. It is cheaper than ReadStar for a loop that follows each roll, such as a forecast's step. It returns ErrNoStar
+// when the client is in no star.
+func (c *Client) Counter() (int, error) {
+	if c.c == nil {
+		return 0, ErrClosed
+	}
+	var counter C.int
+	var r C.hslabs_result
+	run(func() { r = C.hslabs_read_counter(c.c, &counter) })
+	if err := errorOf(result(r), "", ""); err != nil {
+		return 0, err
+	}
+	return int(counter), nil
+}
+
 // ReadStar reads the star the client is in. It returns ErrNoStar when the client is in none.
 func (c *Client) ReadStar() (*Star, error) {
 	if c.c == nil {

@@ -147,6 +147,16 @@ func TestEachResultGivesItsError(t *testing.T) {
 	if _, err := client.ReadStar(); !errors.Is(err, ErrNoStar) {
 		t.Errorf("ReadStar in no star = %v, want ErrNoStar", err)
 	}
+	if _, err := client.Counter(); !errors.Is(err, ErrNoStar) {
+		t.Errorf("Counter in no star = %v, want ErrNoStar", err)
+	}
+}
+
+func TestCounterReadsTheCounterAlone(t *testing.T) {
+	client := openFake(t)
+	if got, err := client.Counter(); err != nil || got != 5001 {
+		t.Errorf("Counter = %d, %v, want 5001", got, err)
+	}
 }
 
 func TestReadStarCopiesEveryField(t *testing.T) {

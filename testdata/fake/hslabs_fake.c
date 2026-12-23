@@ -539,6 +539,13 @@ hslabs_result hslabs_read_star(hslabs_client *client, hslabs_star_view **view) {
     return HSLABS_OK;
 }
 
+hslabs_result hslabs_read_counter(hslabs_client *client, int *counter) {
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    *counter = 5001;
+    return HSLABS_OK;
+}
+
 void hslabs_free_star(hslabs_star_view *view) { (void)view; }
 
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {

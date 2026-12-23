@@ -213,3 +213,15 @@ func TestReplayTakesOnlyTheGamesMessages(t *testing.T) {
 		t.Errorf("Replay of one byte = %v, want ErrNotFound", err)
 	}
 }
+
+func TestCounterOfAClientInNoStarIsErrNoStar(t *testing.T) {
+	game := gameFolder(t)
+	client, err := Open(offlineState(t, game))
+	if err != nil {
+		t.Fatalf("Open = %v, want nil", err)
+	}
+	defer client.Close()
+	if _, err := client.Counter(); !errors.Is(err, ErrNoStar) {
+		t.Errorf("Counter = %v, want ErrNoStar", err)
+	}
+}
