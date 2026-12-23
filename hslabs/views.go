@@ -28,16 +28,41 @@ type Star struct {
 	Ships   []Ship
 	Objects []Object
 	Sectors []Sector
+	// Counter is the star's generation counter: a scan reveals its sector from the value it has when the scan ends,
+	// and the star's events move it on.
+	Counter int
+	Anomaly *Anomaly // the Blue Star anomaly of a Yellow Star that has one; nil otherwise
+}
+
+// Anomaly is the Blue Star anomaly of a Yellow Star.
+type Anomaly struct {
+	ID       ObjectID
+	Position Point
+	Sector   *Hex // the sector it is in: the grid's cell nearest it; nil when there is none
+}
+
+// SectorData is what a revealed sector is: its row of the game's sector table.
+type SectorData struct {
+	Index           int      // its row
+	Name            string   // the row's name, such as "SL4_1"
+	PlanetTypes     []string // the planets it holds, by data name, such as "gas_lv2"
+	Bases           int      // the Cerberus bases it holds
+	BlueStarAnomaly bool     // it holds the Blue Star anomaly
 }
 
 // Sector is one hex of the star's grid, the hexes the scan and Miner orders take.
 type Sector struct {
 	Hex             Hex
 	Center          Point
-	Explored        bool     // the player has revealed it
-	Cerberus        bool     // Cerberus holds it
-	ScannedBy       ObjectID // the player's scanner revealing it now, or None
-	ScanSecondsLeft int      // when one is: the seconds until it is revealed
+	Explored        bool        // the player has revealed it
+	Cerberus        bool        // Cerberus holds it
+	ScannedBy       ObjectID    // the player's scanner revealing it now, or None
+	ScanSecondsLeft int         // when one is: the seconds until it is revealed
+	Data            *SectorData // once revealed: what it is; nil before
+	// PlanetsAndMoons, AsteroidFields and Buildings are the ids of what the sector holds, in the game's order.
+	PlanetsAndMoons []ObjectID
+	AsteroidFields  []ObjectID
+	Buildings       []ObjectID
 }
 
 // Ship is a ship of the star, any player's.
@@ -116,6 +141,7 @@ type Object struct {
 	Lane              *Lane          // for a warp lane hub: its lane; nil for other objects
 	Research          []ResearchSlot // for a research station: its slots
 	ResearchStation   bool           // a research station
+	Sector            *Hex           // the sector it is in: the grid's cell nearest it; nil when there is none
 }
 
 // Lane is a warp lane hub's lane.
@@ -204,7 +230,13 @@ func readStar(view *C.hslabs_star_view) *Star {
 	C.hslabs_star_info(view, &info)
 	star := &Star{
 		ID: StarID(info.id), Type: StarType(info._type), Owner: PlayerID(info.owner),
-		Subtick: int(info.subtick),
+		Subtick: int(info.subtick), Counter: int(info.counter),
+	}
+	if info.has_anomaly != 0 {
+		star.Anomaly = &Anomaly{ID: ObjectID(info.anomaly_id), Position: Point{int(info.anomaly_x), int(info.anomaly_y)}}
+		if info.anomaly_in_sector != 0 {
+			star.Anomaly.Sector = &Hex{int(info.anomaly_q), int(info.anomaly_r)}
+		}
 	}
 	for i := C.int(0); i < info.ship_count; i++ {
 		var s C.hslabs_ship
@@ -233,6 +265,9 @@ func readStar(view *C.hslabs_star_view) *Star {
 				LinkedTo: ObjectID(o.lane_linked_to), LastLinkedTo: ObjectID(o.lane_last_linked_to),
 				ActivationTicksLeft: int(o.lane_activation_ticks),
 			}
+		}
+		if o.in_sector != 0 {
+			object.Sector = &Hex{int(o.sector_q), int(o.sector_r)}
 		}
 		object.UnderConstruction = o.under_construction != 0
 		object.ResearchStation = o.research_station != 0
@@ -265,14 +300,51 @@ func readStar(view *C.hslabs_star_view) *Star {
 	for i := C.int(0); i < info.sector_count; i++ {
 		var s C.hslabs_sector
 		if C.hslabs_star_sector(view, i, &s) == 0 {
-			star.Sectors = append(star.Sectors, Sector{
-				Hex: Hex{int(s.q), int(s.r)}, Center: Point{int(s.x), int(s.y)},
-				Explored: s.explored != 0, Cerberus: s.cerberus != 0, ScannedBy: ObjectID(s.scanned_by),
-				ScanSecondsLeft: int(s.scan_seconds_left),
-			})
+			star.Sectors = append(star.Sectors, readSector(view, i, &s))
 		}
 	}
 	return star
+}
+
+func readSector(view *C.hslabs_star_view, i C.int, s *C.hslabs_sector) Sector {
+	sector := Sector{
+		Hex: Hex{int(s.q), int(s.r)}, Center: Point{int(s.x), int(s.y)},
+		Explored: s.explored != 0, Cerberus: s.cerberus != 0, ScannedBy: ObjectID(s.scanned_by),
+		ScanSecondsLeft: int(s.scan_seconds_left),
+	}
+	if s.has_data != 0 {
+		data := &SectorData{
+			Index: int(s.data_index), Name: C.GoString(&s.data_name[0]), Bases: int(s.bases),
+			BlueStarAnomaly: s.blue_star_anomaly != 0,
+		}
+		var name [64]C.char
+		for j := C.int(0); j < s.planet_type_count; j++ {
+			if C.hslabs_star_sector_planet_type(view, i, j, &name[0], C.int(len(name))) == 0 {
+				data.PlanetTypes = append(data.PlanetTypes, C.GoString(&name[0]))
+			}
+		}
+		sector.Data = data
+	}
+	ids := func(count C.int, read func(C.int, *C.int) C.int) []ObjectID {
+		var found []ObjectID
+		for j := C.int(0); j < count; j++ {
+			var id C.int
+			if read(j, &id) == 0 {
+				found = append(found, ObjectID(id))
+			}
+		}
+		return found
+	}
+	sector.PlanetsAndMoons = ids(s.body_count, func(j C.int, id *C.int) C.int {
+		return C.hslabs_star_sector_body(view, i, j, id)
+	})
+	sector.AsteroidFields = ids(s.field_count, func(j C.int, id *C.int) C.int {
+		return C.hslabs_star_sector_field(view, i, j, id)
+	})
+	sector.Buildings = ids(s.building_count, func(j C.int, id *C.int) C.int {
+		return C.hslabs_star_sector_building(view, i, j, id)
+	})
+	return sector
 }
 
 func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {

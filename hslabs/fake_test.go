@@ -162,7 +162,8 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 	}
 	researched := shipment(5732)
 	want := &Star{
-		ID: 5001, Type: WhiteStar, Owner: 5002, Subtick: 5003,
+		ID: 5001, Type: WhiteStar, Owner: 5002, Subtick: 5003, Counter: 5004,
+		Anomaly: &Anomaly{ID: 5005, Position: Point{5006, 5007}, Sector: &Hex{5008, 5009}},
 		Ships: []Ship{{
 			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, Position: Point{5204, 5205},
 			HP: 5206, MaxHP: 5207, DockedAt: 5208, Travelling: true, PreparingToDepart: true,
@@ -189,10 +190,15 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 				ReadyToCollect: true,
 			}},
 			ResearchStation: true,
+			Sector:          &Hex{5708, 5709},
 		}},
 		Sectors: []Sector{{
 			Hex: Hex{5101, 5102}, Center: Point{5103, 5104}, Explored: true, Cerberus: true,
 			ScannedBy: 5105, ScanSecondsLeft: 5106,
+			Data: &SectorData{
+				Index: 5107, Name: "SL4_1", PlanetTypes: []string{"gas_lv2"}, Bases: 5108, BlueStarAnomaly: true,
+			},
+			PlanetsAndMoons: []ObjectID{5111}, AsteroidFields: []ObjectID{5112}, Buildings: []ObjectID{5113},
 		}},
 	}
 	if !reflect.DeepEqual(got, want) {

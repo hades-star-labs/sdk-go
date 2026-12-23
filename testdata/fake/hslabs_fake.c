@@ -521,7 +521,22 @@ void hslabs_free_star(hslabs_star_view *view) { (void)view; }
 
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
     (void)view;
-    *star = (hslabs_star){5001, 2, 5002, 5003, 1, 1, 1};
+    memset(star, 0, sizeof *star);
+    star->id = 5001;
+    star->type = 2;
+    star->owner = 5002;
+    star->subtick = 5003;
+    star->ship_count = 1;
+    star->object_count = 1;
+    star->sector_count = 1;
+    star->counter = 5004;
+    star->has_anomaly = 1;
+    star->anomaly_id = 5005;
+    star->anomaly_x = 5006;
+    star->anomaly_y = 5007;
+    star->anomaly_in_sector = 1;
+    star->anomaly_q = 5008;
+    star->anomaly_r = 5009;
 }
 
 static int one(int index) { return index == 0 ? 0 : -1; }
@@ -529,7 +544,52 @@ static int one(int index) { return index == 0 ? 0 : -1; }
 int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *out) {
     (void)view;
     if (one(sector)) return -1;
-    *out = (hslabs_sector){5101, 5102, 5103, 5104, 1, 1, 5105, 5106};
+    memset(out, 0, sizeof *out);
+    out->q = 5101;
+    out->r = 5102;
+    out->x = 5103;
+    out->y = 5104;
+    out->explored = 1;
+    out->cerberus = 1;
+    out->scanned_by = 5105;
+    out->scan_seconds_left = 5106;
+    out->has_data = 1;
+    out->data_index = 5107;
+    snprintf(out->data_name, sizeof out->data_name, "SL4_1");
+    out->planet_type_count = 1;
+    out->bases = 5108;
+    out->blue_star_anomaly = 1;
+    out->body_count = 1;
+    out->field_count = 1;
+    out->building_count = 1;
+    return 0;
+}
+
+int hslabs_star_sector_planet_type(const hslabs_star_view *view, int sector, int index, char *out, int size) {
+    (void)view;
+    if (one(sector) || one(index) || !out || size <= 0) return -1;
+    snprintf(out, (size_t)size, "gas_lv2");
+    return 0;
+}
+
+int hslabs_star_sector_body(const hslabs_star_view *view, int sector, int index, int *id) {
+    (void)view;
+    if (one(sector) || one(index)) return -1;
+    *id = 5111;
+    return 0;
+}
+
+int hslabs_star_sector_field(const hslabs_star_view *view, int sector, int index, int *id) {
+    (void)view;
+    if (one(sector) || one(index)) return -1;
+    *id = 5112;
+    return 0;
+}
+
+int hslabs_star_sector_building(const hslabs_star_view *view, int sector, int index, int *id) {
+    (void)view;
+    if (one(sector) || one(index)) return -1;
+    *id = 5113;
     return 0;
 }
 
@@ -632,6 +692,9 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->lane_activation_ticks = 5707;
     out->research_station = 1;
     out->research_count = 1;
+    out->in_sector = 1;
+    out->sector_q = 5708;
+    out->sector_r = 5709;
     return 0;
 }
 

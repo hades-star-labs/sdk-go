@@ -12,6 +12,8 @@ All notable changes to this project are documented in this file. The format foll
   device and creating an account.
 - The star view's warp lanes, buildings under construction, research slots and worn designs, and the player's saved
   designs (`ReadDesigns`).
+- The star view's generation counter and Blue Star anomaly, each revealed sector's row of the sector table, each
+  sector's planets, moons, asteroid fields and buildings, and the sector each object is in.
 - Tests of the package's own copying against a stand-in for `libhslabs.so` (`make test-fake`): every order's
   arguments in the C API's order and every view field, with no game.
 - `make lint` (golangci-lint) and `make vuln` (govulncheck), both run by `make check` and CI.
