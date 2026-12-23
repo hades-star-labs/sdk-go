@@ -15,6 +15,7 @@ static hslabs_result next_result = HSLABS_PLANNED;
 static char next_reason[512];
 static char next_reason_id[128];
 static int open_clients;
+static int forecast_clients;
 
 const hslabs_fake_call *hslabs_fake_last(void) { return &last; }
 
@@ -387,7 +388,11 @@ hslabs_result hslabs_open_client(const char *state, int report_android, hslabs_c
 
 void hslabs_close_client(hslabs_client *client) {
     record("close_client");
-    if (client) open_clients--;
+    if (client == (hslabs_client *)&forecast_clients) {
+        forecast_clients--;
+    } else if (client) {
+        open_clients--;
+    }
 }
 
 int hslabs_has_account(hslabs_client *client) { return client ? 1 : 0; }
@@ -1156,4 +1161,53 @@ void hslabs_rebuilt_star_player_name(const hslabs_rebuilt_star *star, int64_t pl
 hslabs_result hslabs_rebuilt_star_read(const hslabs_rebuilt_star *star, hslabs_star_view **view) {
     *view = star ? &the_star : NULL;
     return star ? HSLABS_OK : HSLABS_FAILED;
+}
+
+/* ---- Forecasts ---- */
+
+static hslabs_client *const the_forecast = (hslabs_client *)&forecast_clients;
+
+hslabs_result hslabs_open_forecast(hslabs_client *client, hslabs_client **forecast) {
+    record("open_forecast");
+    hslabs_result result = answer(0, NULL);
+    if (!client) return HSLABS_NO_STAR;
+    if (result != HSLABS_OK) return result;
+    forecast_clients++;
+    *forecast = the_forecast;
+    return HSLABS_OK;
+}
+
+int hslabs_is_forecast(hslabs_client *client) { return client == the_forecast ? 1 : 0; }
+
+hslabs_result hslabs_tick_forecast(hslabs_client *forecast, int ticks, int (*step)(void *context, int ticks),
+                                   void *context, hslabs_outcome *outcome) {
+    record("tick_forecast");
+    arg((long long)ticks);
+    if (forecast != the_forecast) {
+        if (outcome) memset(outcome, 0, sizeof *outcome);
+        return HSLABS_REFUSED;
+    }
+    int played = 0;
+    while (played < ticks) {
+        played++;
+        if (step && !step(context, played)) break;
+    }
+    arg((long long)played);
+    return answer(0, outcome);
+}
+
+hslabs_result hslabs_roll_counter(hslabs_client *forecast, int rolls, hslabs_outcome *outcome) {
+    (void)forecast;
+    record("roll_counter");
+    arg((long long)rolls);
+    return answer(0, outcome);
+}
+
+hslabs_result hslabs_reveal_sector(hslabs_client *forecast, int scanner, int q, int r, hslabs_outcome *outcome) {
+    (void)forecast;
+    record("reveal_sector");
+    arg((long long)scanner);
+    arg((long long)q);
+    arg((long long)r);
+    return answer(0, outcome);
 }

@@ -54,8 +54,12 @@ The SDK's stable C API (`hslabs.h`), whole:
   shipments, stored artifacts, warp lanes, research slots and construction; its sectors; and the player's saved
   designs.
   Ids are typed (`ObjectID`, `StarID`, `PlayerID`, `ShipmentID`), and `None` is no object.
+- **Forecasts**: `Client.Forecast` gives a client on a copy of the star, played on by the star's own logic; its
+  orders and views work on the copy, and its orders never reach the server. `Tick` plays it on, with a step after
+  each tick that may read it and send it orders; `RollCounter` and `RevealSector` roll its counter and finish a scan
+  now.
 
-The SDK's unstable tier (events, message taps, forecasts, the runtime) is C++ only and not bound. There is no call that
+The SDK's unstable tier (events, message taps, the runtime) is C++ only and not bound. There is no call that
 sends a raw message or command.
 
 ## Threads

@@ -467,3 +467,47 @@ func TestARebuiltStarCopiesWhatTheLibraryGivesIt(t *testing.T) {
 		t.Errorf("Read = %+v, %v", view, err)
 	}
 }
+
+func TestForecastTicksWithItsStepAndClosesWithoutTheClientsGate(t *testing.T) {
+	fakeAnswer(resultOK, "", "")
+	client, err := Open("the state", WithSendGate(func(Message) bool { return true }))
+	if err != nil {
+		t.Fatalf("Open = %v, want nil", err)
+	}
+	defer client.Close()
+	ahead, err := client.Forecast()
+	if err != nil {
+		t.Fatalf("Forecast = %v, want nil", err)
+	}
+	if !ahead.IsForecast() || client.IsForecast() {
+		t.Error("IsForecast is wrong")
+	}
+	var played []int
+	if err := ahead.Tick(5, func(ticks int) bool {
+		played = append(played, ticks)
+		_, err := ahead.Send(DepartNow{Ship: 3})
+		return err == nil && ticks < 3
+	}); err != nil {
+		t.Fatalf("Tick = %v, want nil", err)
+	}
+	if !slices.Equal(played, []int{1, 2, 3}) {
+		t.Errorf("the step saw %v, want 1, 2, 3", played)
+	}
+	if err := ahead.RevealSector(9, -1, 2); err != nil {
+		t.Fatalf("RevealSector = %v", err)
+	}
+	if got := fakeLast(); got.name != "reveal_sector" || !slices.Equal(got.args, []int64{9, -1, 2}) {
+		t.Errorf("reveal_sector got %+v", got)
+	}
+	if err := ahead.RollCounter(4); err != nil {
+		t.Fatalf("RollCounter = %v", err)
+	}
+	var refused *RefusedError
+	if err := client.Tick(1, nil); !errors.As(err, &refused) {
+		t.Errorf("Tick on a client = %v, want a refusal", err)
+	}
+	ahead.Close()
+	if fakeGate(1, "", "", 0) != 1 {
+		t.Error("closing the forecast cleared the client's send gate")
+	}
+}

@@ -3,6 +3,8 @@ package hslabs
 import (
 	"runtime"
 	"sync"
+	"sync/atomic"
+	"syscall"
 )
 
 // The game's runtime runs on one thread for the process's life: the thread that started it. The package keeps that
@@ -15,25 +17,29 @@ var (
 	threadOnce sync.Once
 	startOnce  sync.Once
 	startErr   error
-	onThread   bool // set only on the game thread, while it runs a piece of work
+	// gameThread is the game thread's id. Its goroutine is locked to it and no other goroutine runs there, so a call
+	// made on it is the game goroutine's own: from inside a piece of work, or a callback the SDK makes during one.
+	gameThread atomic.Int64
 )
 
 func startThread() {
 	work = make(chan func())
+	ready := make(chan struct{})
 	go func() {
 		runtime.LockOSThread()
+		gameThread.Store(int64(syscall.Gettid()))
+		close(ready)
 		for f := range work {
-			onThread = true
 			f()
-			onThread = false
 		}
 	}()
+	<-ready
 }
 
 // run runs f on the game thread and waits for it.
 func run(f func()) {
 	threadOnce.Do(startThread)
-	if onThread {
+	if int64(syscall.Gettid()) == gameThread.Load() {
 		f()
 		return
 	}

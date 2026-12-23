@@ -32,7 +32,8 @@ func Start(library string) error {
 
 // Client is the game's client: a connection and its login. One is open at a time.
 type Client struct {
-	c *C.hslabs_client
+	c        *C.hslabs_client
+	forecast bool
 }
 
 // Open opens a client on a state folder: its data tables in <state>/csv and its account in <state>/login.info (written
@@ -63,15 +64,18 @@ func Open(state string, opts ...Option) (*Client, error) {
 	return client, nil
 }
 
-// Close leaves, when connected, and frees the client. Closing a closed client does nothing.
+// Close leaves, when connected, and frees the client; a forecast it frees alone. Closing a closed client does
+// nothing.
 func (c *Client) Close() {
 	if c.c == nil {
 		return
 	}
 	run(func() {
 		C.hslabs_close_client(c.c)
-		useSendGate(options{})
-		useLog(options{})
+		if !c.forecast {
+			useSendGate(options{})
+			useLog(options{})
+		}
 	})
 	c.c = nil
 }

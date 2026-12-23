@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- Forecasts: `Client.Forecast`, a client on a copy of the star that orders and views work on, never sending to the
+  server; `Tick`, `RollCounter` and `RevealSector` play it on.
 - The views mining reads: `Sector.NextFieldTicks`, `Object.HydrogenLeftFP3`, `Miner.WaitingForStorage`,
   `Module.SpeedsMining` and `Module.Unlocked`, and `Ship.WhiteStarOnly`.
 - The star and player views give what the Yellow Star's and Quantum Star's screens show: levels and timers, moons,
@@ -31,3 +33,7 @@ All notable changes to this project are documented in this file. The format foll
 - Linking needs only the SDK's `libhslabs.so`, and `Open` starts the runtime from the game folder `HSLABS_GAME`
   names, so `Start` is optional; `Start` and the folder need only the game's library.
 - A test that the game's runtime and Go share a process, and an example that prints your star.
+
+### Fixed
+- A call made while the game thread was busy with another goroutine's ran at once on the caller's thread; it now
+  waits its turn on the game thread.
