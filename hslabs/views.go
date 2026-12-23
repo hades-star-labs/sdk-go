@@ -488,6 +488,19 @@ func (c *Client) CrystalsForSeconds(seconds int) (int, error) {
 	return int(crystals), nil
 }
 
+// CrystalsForSeconds reads what speeding up that many seconds costs in crystals from the game's tables, which stay
+// loaded in the process once a client has loaded them, with no client open: for a program that prices between
+// logins. It returns ErrNotFound before any client has loaded them.
+func CrystalsForSeconds(seconds int) (int, error) {
+	var crystals C.int
+	var r C.hslabs_result
+	run(func() { r = C.hslabs_crystals_for_seconds_in_tables(C.int(seconds), &crystals) })
+	if err := errorOf(result(r), "", ""); err != nil {
+		return 0, err
+	}
+	return int(crystals), nil
+}
+
 // SectorAt reads the sector at a point as the star's hex grid places it. It returns ErrNotFound outside the grid and
 // ErrNoStar when the client is in no star.
 func (c *Client) SectorAt(p Point) (Hex, error) {

@@ -216,6 +216,13 @@ func TestCrystalsForSecondsGivesTheLibrarysPrice(t *testing.T) {
 	}
 }
 
+func TestCrystalsForSecondsReadsTheTablesOnceAClientHasLoadedThem(t *testing.T) {
+	openFake(t).Close()
+	if got, err := CrystalsForSeconds(600); err != nil || got != 11 {
+		t.Errorf("CrystalsForSeconds(600) = %d, %v, want 11", got, err)
+	}
+}
+
 func TestTablesChecksumGivesTheLibrarysDigits(t *testing.T) {
 	client := openFake(t)
 	if got, err := client.TablesChecksum(); err != nil || got != "0123456789abcdef0123456789abcdef" {

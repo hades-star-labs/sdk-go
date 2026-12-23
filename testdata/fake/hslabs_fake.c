@@ -375,6 +375,9 @@ int hslabs_start(const char *library, char *error, int error_size) {
     return 0;
 }
 
+/* The game's tables, loaded by the first client opened and kept for the process. */
+static int tables_loaded;
+
 hslabs_result hslabs_open_client(const char *state, int report_android, hslabs_client **client,
                                  hslabs_outcome *outcome) {
     record("open_client");
@@ -383,6 +386,7 @@ hslabs_result hslabs_open_client(const char *state, int report_android, hslabs_c
     hslabs_result result = answer(0, outcome);
     if (result != HSLABS_OK) return result;
     open_clients++;
+    tables_loaded = 1;
     *client = the_client;
     return HSLABS_OK;
 }
@@ -659,6 +663,13 @@ hslabs_result hslabs_read_tables_checksum(hslabs_client *client, char checksum[3
     if (!client) return HSLABS_NOT_FOUND;
     if (next_result != HSLABS_PLANNED) return next_result;
     snprintf(checksum, 33, "%s", "0123456789abcdef0123456789abcdef");
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_crystals_for_seconds_in_tables(int seconds, int *crystals) {
+    *crystals = 0;
+    if (!tables_loaded) return HSLABS_NOT_FOUND;
+    *crystals = seconds / 60 + 1;
     return HSLABS_OK;
 }
 
