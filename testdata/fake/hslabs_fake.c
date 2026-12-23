@@ -712,6 +712,7 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->drone_hydrogen = 5212;
     out->drone_seconds_left = 5213;
     out->white_star_only = 1;
+    out->refittable = 1;
     return 0;
 }
 

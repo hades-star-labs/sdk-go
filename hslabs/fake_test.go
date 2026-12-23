@@ -187,7 +187,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			Position: Point{5066, 5067}, Channel: 5068,
 		}},
 		Ships: []Ship{{
-			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, WhiteStarOnly: true,
+			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, WhiteStarOnly: true, Refittable: true,
 			Position: Point{5204, 5205},
 			HP:       5206, MaxHP: 5207, DockedAt: 5208, Travelling: true, PreparingToDepart: true,
 			Route: []Waypoint{{Object: 5301, Position: Point{5302, 5303}}},

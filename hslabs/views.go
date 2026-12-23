@@ -163,6 +163,9 @@ type Ship struct {
 	// Wears is, for the player's own ships, the saved designs it wears module for module (the game's own check), as
 	// design indexes.
 	Wears []int
+	// Refittable reports whether a saved design can be put on it here now, as the ship screen offers its refit:
+	// refits allowed, a Yellow Star, its owner's ship, no jump pending, not a corporation flagship.
+	Refittable bool
 }
 
 // Waypoint is a point of a ship's route.
@@ -631,7 +634,7 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 		ID: ObjectID(s.id), Owner: PlayerID(s.owner), Type: C.GoString(&s._type[0]), Level: int(s.level),
 		Drone: s.drone != 0, WhiteStarOnly: s.white_star_only != 0, Position: Point{int(s.x), int(s.y)}, HP: int(s.hp), MaxHP: int(s.max_hp),
 		DockedAt: ObjectID(s.docked_at), Travelling: s.travelling != 0, PreparingToDepart: s.preparing_to_depart != 0,
-		HoldUsed: int(s.hold_used), HoldSize: int(s.hold_size),
+		HoldUsed: int(s.hold_used), HoldSize: int(s.hold_size), Refittable: s.refittable != 0,
 	}
 	if s.shipment_drone != 0 {
 		ship.ShipmentDrone = &ShipmentDrone{Hydrogen: int(s.drone_hydrogen), SecondsLeft: int(s.drone_seconds_left)}
