@@ -5,6 +5,7 @@ package hslabs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"reflect"
 	"slices"
@@ -157,13 +158,33 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 	shipment := func(base int) Shipment {
 		return Shipment{
 			ID: ShipmentID(base), Destination: ObjectID(base + 1), Reward: base + 2, Slots: base + 3,
-			Relic: true, ArtifactLevel: base + 4, PickupRestrictedTo: PlayerID(base + 5),
+			Relic: true, ArtifactLevel: base + 4, PickupRestrictedTo: PlayerID(base + 5), ResourceType: base + 6,
+			PaidCrystal: true, EverBoosted: true, ArtifactSlotType: base + 7, ArtifactSlotTypeName: "Weapon",
+			ArtifactCreditReward: base + 8, ArtifactResearchSeconds: base + 9, ArtifactYield: base + 10,
+			QuantumArtifact: true, QuantumBoosted: true, QuantumCredits: base + 11, Origin: PlayerID(base + 12),
 		}
 	}
 	researched := shipment(5732)
+	level, hydrogen := 5740, 5755
+	info := func(base int) PlayerInfo {
+		return PlayerInfo{ID: PlayerID(base), Name: fmt.Sprintf("Player %d", base), RedStarLevel: base + 1}
+	}
+	member, joined, against := info(5051), info(5061), info(5763)
 	want := &Star{
 		ID: 5001, Type: WhiteStar, Owner: 5002, Subtick: 5003, Counter: 5004,
-		Anomaly: &Anomaly{ID: 5005, Position: Point{5006, 5007}, Sector: &Hex{5008, 5009}},
+		Anomaly:           &Anomaly{ID: 5005, Position: Point{5006, 5007}, Sector: &Hex{5008, 5009}},
+		PlayersWithAccess: []PlayerID{5010},
+		Players:           []PlayerInfo{info(5040)},
+		Quantum: &QuantumStarData{
+			Level: 5020, Alliance: 5021, TicksToReveal: 5022, TicksToConceal: 5023, DaysPerReveal: 5024,
+			HoursRushed: 5025, Supernova: 5026, LastTotalHydrogen: 5027, LastCollectedHydrogen: 5028,
+			ShipmentMultiplierFP: 5029, ShipmentsCollected: 5030, BasesDestroyed: 5031, ShowIcePlanet: true,
+			Gates: []QuantumGate{{Object: 5050, Member: &member, Boosts: true}},
+		},
+		Log: []LogEntry{{
+			Type: "PlayerJoined", Time: 5060, Player: &joined, PlayerID: 5063, Object: 5064, Data: 5065,
+			Position: Point{5066, 5067}, Channel: 5068,
+		}},
 		Ships: []Ship{{
 			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, Position: Point{5204, 5205},
 			HP: 5206, MaxHP: 5207, DockedAt: 5208, Travelling: true, PreparingToDepart: true,
@@ -177,24 +198,39 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 				Mining: true, MiningSector: Hex{5601, 5602}, TargetField: 5603, HydrogenFP3: 5604,
 				CapacityFP3: 5605, Program: []Hex{{5607, 5608}}, ProgramLength: 5606,
 			},
-			Wears: []int{5609},
+			Wears:    []int{5609},
+			HoldUsed: 5210, HoldSize: 5211, ShipmentDrone: &ShipmentDrone{Hydrogen: 5212, SecondsLeft: 5213},
 		}},
 		Objects: []Object{{
 			ID: 5701, Owner: 5702, Class: "LogicSpaceBuilding", Type: "ResearchStation", Position: Point{5703, 5704},
 			Shipments: []Shipment{shipment(5711)},
 			Storage:   []StoredArtifact{{Position: 5721, Locked: true, Artifact: shipment(5722)}},
 			Stores:    true, UnderConstruction: true,
-			Lane: &Lane{LinkedTo: 5705, LastLinkedTo: 5706, ActivationTicksLeft: 5707},
+			Lane: &Lane{LinkedTo: 5705, LastLinkedTo: 5706, ActivationTicksLeft: 5707, ActivationSeconds: 5710},
 			Research: []ResearchSlot{{
 				Slot: 5731, Artifact: &researched, TicksLeft: 5738, UnderResearch: true,
 				ReadyToCollect: true,
 			}},
 			ResearchStation: true,
 			Sector:          &Hex{5708, 5709},
+			Level:           &level,
+			Construction:    &Construction{SecondsLeft: 5741, SecondsInAll: 5742},
+			Scanner:         &Scanner{Target: &Hex{5743, 5744}, TicksLeft: 5745, SecondsLeft: 5746, ScanSeconds: 5747},
+			Moon: &Moon{
+				Size: 5748, Planet: 5749, Center: Point{5750, 5751}, Radius: 5752, Angle: 5753, PeriodSeconds: 5754,
+			},
+			HydrogenLeft:     &hydrogen,
+			MakesShipments:   true,
+			MaxShipments:     5756,
+			CanMakeShipments: true,
+			StorageMax:       5757,
+			Transfer:         &Transfer{HydrogenDeposit: 5758, Auto: true},
+			ArtifactBoost:    &ArtifactBoost{Max: 5759, Boosted: 5760},
+			CerberusBase:     &CerberusBase{HP: 5761, Shield: 5762, VulnerableTo: &against},
 		}},
 		Sectors: []Sector{{
 			Hex: Hex{5101, 5102}, Center: Point{5103, 5104}, Explored: true, Cerberus: true,
-			ScannedBy: 5105, ScanSecondsLeft: 5106,
+			ScannedBy: 5105, ScanSecondsLeft: 5106, Scannable: true,
 			Data: &SectorData{
 				Index: 5107, Name: "SL4_1", PlanetTypes: []string{"gas_lv2"}, Bases: 5108, BlueStarAnomaly: true,
 			},
@@ -209,7 +245,11 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 func TestThePlayerDesignsAndStateCopyEveryField(t *testing.T) {
 	client := openFake(t)
 	player, err := client.ReadPlayer()
-	if err != nil || *player != (Player{ID: 5801, HomeStar: 5802, Credits: 5803, HydrogenFP3: 5804}) {
+	if err != nil || *player != (Player{
+		ID: 5801, HomeStar: 5802, Credits: 5803, HydrogenFP3: 5804, Name: "Tester", Level: 5805, XP: 5806,
+		LevelXP: 5807, NextLevelXP: 5808, CreditCap: 5809, Hydrogen: 5810, HydrogenCap: 5811, CreditsPerHour: 5812,
+		HydrogenPerHour: 5813, NextIncomeSeconds: 5814, Crystals: 5815, Ships: 5816, ShipSlots: 5817,
+	}) {
 		t.Errorf("ReadPlayer = %+v, %v", player, err)
 	}
 	designs, err := client.ReadDesigns()

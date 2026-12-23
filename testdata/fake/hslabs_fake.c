@@ -537,6 +537,73 @@ void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
     star->anomaly_in_sector = 1;
     star->anomaly_q = 5008;
     star->anomaly_r = 5009;
+    star->access_count = 1;
+    star->player_count = 1;
+    star->log_count = 1;
+    star->quantum = 1;
+    star->quantum_level = 5020;
+    star->quantum_alliance = 5021;
+    star->quantum_ticks_to_reveal = 5022;
+    star->quantum_ticks_to_conceal = 5023;
+    star->quantum_days_per_reveal = 5024;
+    star->quantum_hours_rushed = 5025;
+    star->quantum_supernova = 5026;
+    star->quantum_last_total_hydrogen = 5027;
+    star->quantum_last_collected_hydrogen = 5028;
+    star->quantum_shipment_multiplier_fp = 5029;
+    star->quantum_shipments_collected = 5030;
+    star->quantum_bases_destroyed = 5031;
+    star->quantum_show_ice_planet = 1;
+    star->gate_count = 1;
+}
+
+static void info(hslabs_player_info *out, int base) {
+    memset(out, 0, sizeof *out);
+    out->id = base;
+    snprintf(out->name, sizeof out->name, "Player %d", base);
+    out->red_star_level = base + 1;
+}
+
+int hslabs_star_player(const hslabs_star_view *view, int index, hslabs_player_info *player) {
+    (void)view;
+    if (index != 0) return -1;
+    info(player, 5040);
+    return 0;
+}
+
+int hslabs_star_quantum_gate(const hslabs_star_view *view, int index, hslabs_quantum_gate *gate) {
+    (void)view;
+    if (index != 0) return -1;
+    memset(gate, 0, sizeof *gate);
+    gate->object = 5050;
+    gate->has_member = 1;
+    info(&gate->member, 5051);
+    gate->boosts = 1;
+    return 0;
+}
+
+int hslabs_star_log_entry(const hslabs_star_view *view, int index, hslabs_log_entry *entry) {
+    (void)view;
+    if (index != 0) return -1;
+    memset(entry, 0, sizeof *entry);
+    snprintf(entry->type, sizeof entry->type, "PlayerJoined");
+    entry->time = 5060;
+    entry->has_player = 1;
+    info(&entry->player, 5061);
+    entry->player_id = 5063;
+    entry->object = 5064;
+    entry->data = 5065;
+    entry->x = 5066;
+    entry->y = 5067;
+    entry->channel = 5068;
+    return 0;
+}
+
+int hslabs_star_player_with_access(const hslabs_star_view *view, int index, int64_t *player) {
+    (void)view;
+    if (index != 0) return -1;
+    *player = 5010;
+    return 0;
 }
 
 static int one(int index) { return index == 0 ? 0 : -1; }
@@ -562,6 +629,7 @@ int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *
     out->body_count = 1;
     out->field_count = 1;
     out->building_count = 1;
+    out->scannable = 1;
     return 0;
 }
 
@@ -614,6 +682,11 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->module_count = 1;
     out->miner = 1;
     out->wears_count = 1;
+    out->hold_used = 5210;
+    out->hold_size = 5211;
+    out->shipment_drone = 1;
+    out->drone_hydrogen = 5212;
+    out->drone_seconds_left = 5213;
     return 0;
 }
 
@@ -625,7 +698,26 @@ int hslabs_star_ship_waypoint(const hslabs_star_view *view, int ship, int index,
 }
 
 static void shipment(hslabs_shipment *out, int base) {
-    *out = (hslabs_shipment){base, base + 1, base + 2, base + 3, 1, base + 4, base + 5};
+    memset(out, 0, sizeof *out);
+    out->id = base;
+    out->destination = base + 1;
+    out->reward = base + 2;
+    out->slots = base + 3;
+    out->relic = 1;
+    out->artifact_level = base + 4;
+    out->pickup_restricted_to = base + 5;
+    out->resource_type = base + 6;
+    out->paid_crystal = 1;
+    out->ever_boosted = 1;
+    out->artifact_slot_type = base + 7;
+    snprintf(out->artifact_slot_type_name, sizeof out->artifact_slot_type_name, "Weapon");
+    out->artifact_credit_reward = base + 8;
+    out->artifact_research_seconds = base + 9;
+    out->artifact_yield = base + 10;
+    out->quantum_artifact = 1;
+    out->quantum_boosted = 1;
+    out->quantum_credits = base + 11;
+    out->origin = base + 12;
 }
 
 int hslabs_star_ship_cargo(const hslabs_star_view *view, int ship, int index, hslabs_shipment *out) {
@@ -695,6 +787,43 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->in_sector = 1;
     out->sector_q = 5708;
     out->sector_r = 5709;
+    out->lane_activation_seconds = 5710;
+    out->has_level = 1;
+    out->level = 5740;
+    out->construction_seconds_left = 5741;
+    out->construction_seconds_in_all = 5742;
+    out->scanner = 1;
+    out->scanning = 1;
+    out->scan_q = 5743;
+    out->scan_r = 5744;
+    out->scan_ticks_left = 5745;
+    out->scan_seconds_left = 5746;
+    out->scan_seconds = 5747;
+    out->moon = 1;
+    out->moon_size = 5748;
+    out->moon_planet = 5749;
+    out->orbit_x = 5750;
+    out->orbit_y = 5751;
+    out->orbit_radius = 5752;
+    out->orbit_angle = 5753;
+    out->orbit_period_seconds = 5754;
+    out->has_hydrogen_left = 1;
+    out->hydrogen_left = 5755;
+    out->makes_shipments = 1;
+    out->max_shipments = 5756;
+    out->can_make_shipments_now = 1;
+    out->storage_max = 5757;
+    out->transfer = 1;
+    out->transfer_hydrogen_deposit = 5758;
+    out->transfer_auto = 1;
+    out->artifact_boost = 1;
+    out->boost_max = 5759;
+    out->boost_count = 5760;
+    out->cerberus_base = 1;
+    out->base_hp = 5761;
+    out->base_shield = 5762;
+    out->base_vulnerable = 1;
+    info(&out->base_vulnerable_to, 5763);
     return 0;
 }
 
@@ -730,7 +859,25 @@ int hslabs_star_object_research(const hslabs_star_view *view, int object, int in
 hslabs_result hslabs_read_player(hslabs_client *client, hslabs_player *player) {
     if (!client) return HSLABS_NO_STAR;
     if (next_result != HSLABS_PLANNED) return next_result;
-    *player = (hslabs_player){5801, 5802, 5803, 5804};
+    memset(player, 0, sizeof *player);
+    player->id = 5801;
+    player->home_star = 5802;
+    player->credits = 5803;
+    player->hydrogen_fp3 = 5804;
+    snprintf(player->name, sizeof player->name, "Tester");
+    player->level = 5805;
+    player->xp = 5806;
+    player->level_xp = 5807;
+    player->next_level_xp = 5808;
+    player->credit_cap = 5809;
+    player->hydrogen = 5810;
+    player->hydrogen_cap = 5811;
+    player->credits_per_hour = 5812;
+    player->hydrogen_per_hour = 5813;
+    player->next_income_seconds = 5814;
+    player->crystals = 5815;
+    player->ships = 5816;
+    player->ship_slots = 5817;
     return HSLABS_OK;
 }
 

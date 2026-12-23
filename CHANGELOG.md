@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- The star and player views give what the Yellow Star's and Quantum Star's screens show: levels and timers, moons,
+  shipment and hold details, the HUD's numbers, and a Quantum Star's data, gates, players, log and bases.
 - The Go binding of the SDK's stable C API, as package `hslabs`: the client and its connection, every action as an
   order planned or sent, the star and player views, the log (to a `*slog.Logger`) and the send gate, linking a
   device and creating an account.

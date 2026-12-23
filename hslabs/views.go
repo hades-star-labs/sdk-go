@@ -32,6 +32,77 @@ type Star struct {
 	// and the star's events move it on.
 	Counter int
 	Anomaly *Anomaly // the Blue Star anomaly of a Yellow Star that has one; nil otherwise
+	// PlayersWithAccess are the players who may enter the star, in the game's order.
+	PlayersWithAccess []PlayerID
+	Players           []PlayerInfo     // the players in it now
+	Quantum           *QuantumStarData // for a Quantum Star: its own data; nil for other stars
+	Log               []LogEntry       // the star's log, oldest first
+}
+
+// PlayerInfo is a player as a star names them.
+type PlayerInfo struct {
+	ID   PlayerID
+	Name string
+	// RedStarLevel is 1 + their highest Red Star as the star knows it, or 0 when it does not.
+	RedStarLevel int
+}
+
+// QuantumStarData is a Quantum Star's own data.
+type QuantumStarData struct {
+	Level                 int
+	Alliance              int64 // the corporation it is
+	TicksToReveal         int
+	TicksToConceal        int
+	DaysPerReveal         int
+	HoursRushed           int
+	Supernova             int
+	LastTotalHydrogen     int64 // the last flare-up's hydrogen
+	LastCollectedHydrogen int64 // and what of it was collected
+	ShipmentMultiplierFP  int
+	ShipmentsCollected    int // on the last flare-up
+	BasesDestroyed        int
+	ShowIcePlanet         bool // on the next flare-up
+	Gates                 []QuantumGate
+}
+
+// QuantumGate is a gate of a Quantum Star, a corporation member's way in.
+type QuantumGate struct {
+	Object ObjectID
+	Member *PlayerInfo // nil for a free slot
+	Boosts bool        // quantum boosts are on during a flare-up
+}
+
+// LogEntry is an entry of a star's log.
+type LogEntry struct {
+	Type     string // by the game's name
+	Time     int
+	Player   *PlayerInfo
+	PlayerID PlayerID // the entry's older player id, for an entry with no Player
+	Player2  *PlayerInfo
+	Object   ObjectID
+	Data     int
+	Position Point
+	Channel  int
+}
+
+// Transfer is a building's artifact transfer, as a Quantum Star's gates have.
+type Transfer struct {
+	HydrogenDeposit int
+	Auto            bool
+}
+
+// ArtifactBoost is a planet's artifact boost, as the Quantum Star's Ice Planet has: the most it boosts and how many
+// it has.
+type ArtifactBoost struct {
+	Max     int
+	Boosted int
+}
+
+// CerberusBase is a Cerberus base's hull and shield now, and the player it can be hurt by.
+type CerberusBase struct {
+	HP           int
+	Shield       int
+	VulnerableTo *PlayerInfo
 }
 
 // Anomaly is the Blue Star anomaly of a Yellow Star.
@@ -58,6 +129,7 @@ type Sector struct {
 	Cerberus        bool        // Cerberus holds it
 	ScannedBy       ObjectID    // the player's scanner revealing it now, or None
 	ScanSecondsLeft int         // when one is: the seconds until it is revealed
+	Scannable       bool        // hidden, but next to one of the player's idle scanners, which could reveal it
 	Data            *SectorData // once revealed: what it is; nil before
 	// PlanetsAndMoons, AsteroidFields and Buildings are the ids of what the sector holds, in the game's order.
 	PlanetsAndMoons []ObjectID
@@ -80,7 +152,10 @@ type Ship struct {
 	Route             []Waypoint // with the orders in flight, as the game's move helper predicts it
 	Cargo             []Shipment
 	Modules           []Module
-	Miner             *Miner // for a Miner: what it is doing; nil for other ships
+	Miner             *Miner         // for a Miner: what it is doing; nil for other ships
+	HoldUsed          int            // the shipment slots its cargo takes
+	HoldSize          int            // the shipment slots it has
+	ShipmentDrone     *ShipmentDrone // for a Shipment Drone; nil for other ships
 	// Wears is, for the player's own ships, the saved designs it wears module for module (the game's own check), as
 	// design indexes.
 	Wears []int
@@ -124,6 +199,51 @@ type Shipment struct {
 	Relic              bool
 	ArtifactLevel      int      // from 0; -1 for a plain shipment or a relic
 	PickupRestrictedTo PlayerID // 0 for anyone
+	ResourceType       int      // what its reward is paid in, 0 for credits
+	PaidCrystal        bool     // paid in crystals
+	EverBoosted        bool     // an artifact boost was ever applied to it
+	// For an artifact: the module slot type its research gives, by value (-1 for none) and name, the credits its
+	// research pays and the time it takes.
+	ArtifactSlotType        int
+	ArtifactSlotTypeName    string
+	ArtifactCreditReward    int
+	ArtifactResearchSeconds int
+	ArtifactYield           int      // an artifact's yield bonus
+	QuantumArtifact         bool     // a quantum artifact
+	QuantumBoosted          bool     // a quantum boost was ever applied to it
+	QuantumCredits          int      // the Quantum Credits it pays
+	Origin                  PlayerID // the player it came from, or 0
+}
+
+// ShipmentDrone is what a Shipment Drone carries and the time it has left.
+type ShipmentDrone struct {
+	Hydrogen    int
+	SecondsLeft int
+}
+
+// Construction is a building's work under way.
+type Construction struct {
+	SecondsLeft  int
+	SecondsInAll int
+}
+
+// Scanner is a building's sector scanner.
+type Scanner struct {
+	Target      *Hex // while it scans: the sector it reveals; nil when idle
+	TicksLeft   int  // while it scans: the ticks until the sector is revealed; -1 when idle
+	SecondsLeft int  // the same in whole seconds
+	ScanSeconds int  // the time a scan takes at the building's level
+}
+
+// Moon is a moon and its orbit round its planet: its angle, in whole degrees, moves 359 a period, and it sits at the
+// centre plus the radius at that angle, anticlockwise.
+type Moon struct {
+	Size          int
+	Planet        ObjectID // the planet it orbits
+	Center        Point
+	Radius        int
+	Angle         int
+	PeriodSeconds int
 }
 
 // Object is a planet, moon, station, building or other object of the star that is not a ship.
@@ -142,6 +262,18 @@ type Object struct {
 	Research          []ResearchSlot // for a research station: its slots
 	ResearchStation   bool           // a research station
 	Sector            *Hex           // the sector it is in: the grid's cell nearest it; nil when there is none
+	Level             *int           // a planet's or building's upgrade level, from 0; nil for other objects
+	Construction      *Construction  // a building's work under way; nil for none
+	Scanner           *Scanner       // for a building that scans sectors; nil for other objects
+	Moon              *Moon          // for a moon; nil for other objects
+	HydrogenLeft      *int           // for an asteroid field: the whole hydrogen left in it for the viewing player
+	MakesShipments    bool           // it makes shipments
+	MaxShipments      int            // the most shipments it offers at once
+	CanMakeShipments  bool           // it could make shipments now
+	StorageMax        int            // for a building that stores artifacts: the most it holds
+	Transfer          *Transfer      // for a building that transfers artifacts
+	ArtifactBoost     *ArtifactBoost // for a planet that boosts artifacts
+	CerberusBase      *CerberusBase  // for a Cerberus base
 }
 
 // Lane is a warp lane hub's lane.
@@ -151,6 +283,7 @@ type Lane struct {
 	// ActivationTicksLeft is, while its link is active, the ticks it stays so; negative once it has lapsed or before
 	// it was ever active.
 	ActivationTicksLeft int
+	ActivationSeconds   int // how long a link stays active
 }
 
 // Active reports whether the lane's link is active now.
@@ -193,13 +326,30 @@ type Player struct {
 	HomeStar    StarID
 	Credits     int
 	HydrogenFP3 int // in thousandths
+	Name        string
+	Level       int // from 0 (the HUD shows one more)
+	XP          int // experience now
+	LevelXP     int // the experience the level starts at
+	NextLevelXP int // the experience the next level starts at
+	CreditCap   int
+	Hydrogen    int // whole hydrogen now
+	HydrogenCap int // the whole hydrogen storage holds
+	// The hourly incomes, the corporation's bonus included, and the seconds to the next payment.
+	CreditsPerHour, HydrogenPerHour, NextIncomeSeconds int
+	Crystals                                           int
+	Ships, ShipSlots                                   int // the fleet slots in use and the slots the player has
 }
 
 func shipmentOf(s *C.hslabs_shipment) Shipment {
 	return Shipment{
 		ID: ShipmentID(s.id), Destination: ObjectID(s.destination), Reward: int(s.reward),
 		Slots: int(s.slots), Relic: s.relic != 0, ArtifactLevel: int(s.artifact_level),
-		PickupRestrictedTo: PlayerID(s.pickup_restricted_to),
+		PickupRestrictedTo: PlayerID(s.pickup_restricted_to), ResourceType: int(s.resource_type),
+		PaidCrystal: s.paid_crystal != 0, EverBoosted: s.ever_boosted != 0,
+		ArtifactSlotType: int(s.artifact_slot_type), ArtifactSlotTypeName: C.GoString(&s.artifact_slot_type_name[0]),
+		ArtifactCreditReward: int(s.artifact_credit_reward), ArtifactResearchSeconds: int(s.artifact_research_seconds),
+		ArtifactYield: int(s.artifact_yield), QuantumArtifact: s.quantum_artifact != 0,
+		QuantumBoosted: s.quantum_boosted != 0, QuantumCredits: int(s.quantum_credits), Origin: PlayerID(s.origin),
 	}
 }
 
@@ -238,6 +388,40 @@ func readStar(view *C.hslabs_star_view) *Star {
 			star.Anomaly.Sector = &Hex{int(info.anomaly_q), int(info.anomaly_r)}
 		}
 	}
+	for i := C.int(0); i < info.access_count; i++ {
+		var player C.int64_t
+		if C.hslabs_star_player_with_access(view, i, &player) == 0 {
+			star.PlayersWithAccess = append(star.PlayersWithAccess, PlayerID(player))
+		}
+	}
+	for i := C.int(0); i < info.player_count; i++ {
+		var p C.hslabs_player_info
+		if C.hslabs_star_player(view, i, &p) == 0 {
+			star.Players = append(star.Players, playerInfoOf(&p))
+		}
+	}
+	if info.quantum != 0 {
+		star.Quantum = quantumOf(view, &info)
+	}
+	for i := C.int(0); i < info.log_count; i++ {
+		var e C.hslabs_log_entry
+		if C.hslabs_star_log_entry(view, i, &e) != 0 {
+			continue
+		}
+		entry := LogEntry{
+			Type: C.GoString(&e._type[0]), Time: int(e.time), PlayerID: PlayerID(e.player_id), Object: ObjectID(e.object),
+			Data: int(e.data), Position: Point{int(e.x), int(e.y)}, Channel: int(e.channel),
+		}
+		if e.has_player != 0 {
+			player := playerInfoOf(&e.player)
+			entry.Player = &player
+		}
+		if e.has_player2 != 0 {
+			player := playerInfoOf(&e.player2)
+			entry.Player2 = &player
+		}
+		star.Log = append(star.Log, entry)
+	}
 	for i := C.int(0); i < info.ship_count; i++ {
 		var s C.hslabs_ship
 		if C.hslabs_star_ship(view, i, &s) != 0 {
@@ -263,9 +447,10 @@ func readStar(view *C.hslabs_star_view) *Star {
 		if o.warp_lane != 0 {
 			object.Lane = &Lane{
 				LinkedTo: ObjectID(o.lane_linked_to), LastLinkedTo: ObjectID(o.lane_last_linked_to),
-				ActivationTicksLeft: int(o.lane_activation_ticks),
+				ActivationTicksLeft: int(o.lane_activation_ticks), ActivationSeconds: int(o.lane_activation_seconds),
 			}
 		}
+		readObjectDetails(&o, &object)
 		if o.in_sector != 0 {
 			object.Sector = &Hex{int(o.sector_q), int(o.sector_r)}
 		}
@@ -306,11 +491,92 @@ func readStar(view *C.hslabs_star_view) *Star {
 	return star
 }
 
+func playerInfoOf(p *C.hslabs_player_info) PlayerInfo {
+	return PlayerInfo{ID: PlayerID(p.id), Name: C.GoString(&p.name[0]), RedStarLevel: int(p.red_star_level)}
+}
+
+// quantumOf reads a Quantum Star's own data and its gates.
+func quantumOf(view *C.hslabs_star_view, info *C.hslabs_star) *QuantumStarData {
+	q := &QuantumStarData{
+		Level: int(info.quantum_level), Alliance: int64(info.quantum_alliance),
+		TicksToReveal: int(info.quantum_ticks_to_reveal), TicksToConceal: int(info.quantum_ticks_to_conceal),
+		DaysPerReveal: int(info.quantum_days_per_reveal), HoursRushed: int(info.quantum_hours_rushed),
+		Supernova:             int(info.quantum_supernova),
+		LastTotalHydrogen:     int64(info.quantum_last_total_hydrogen),
+		LastCollectedHydrogen: int64(info.quantum_last_collected_hydrogen),
+		ShipmentMultiplierFP:  int(info.quantum_shipment_multiplier_fp),
+		ShipmentsCollected:    int(info.quantum_shipments_collected),
+		BasesDestroyed:        int(info.quantum_bases_destroyed), ShowIcePlanet: info.quantum_show_ice_planet != 0,
+	}
+	for i := C.int(0); i < info.gate_count; i++ {
+		var g C.hslabs_quantum_gate
+		if C.hslabs_star_quantum_gate(view, i, &g) != 0 {
+			continue
+		}
+		gate := QuantumGate{Object: ObjectID(g.object), Boosts: g.boosts != 0}
+		if g.has_member != 0 {
+			member := playerInfoOf(&g.member)
+			gate.Member = &member
+		}
+		q.Gates = append(q.Gates, gate)
+	}
+	return q
+}
+
+// readObjectDetails reads what an object is beyond its identity: its level, work, scanner, orbit, hydrogen and
+// shipments.
+func readObjectDetails(o *C.hslabs_object, object *Object) {
+	if o.has_level != 0 {
+		level := int(o.level)
+		object.Level = &level
+	}
+	if o.under_construction != 0 {
+		object.Construction = &Construction{
+			SecondsLeft: int(o.construction_seconds_left), SecondsInAll: int(o.construction_seconds_in_all),
+		}
+	}
+	if o.scanner != 0 {
+		object.Scanner = &Scanner{
+			TicksLeft: int(o.scan_ticks_left), SecondsLeft: int(o.scan_seconds_left), ScanSeconds: int(o.scan_seconds),
+		}
+		if o.scanning != 0 {
+			object.Scanner.Target = &Hex{int(o.scan_q), int(o.scan_r)}
+		}
+	}
+	if o.moon != 0 {
+		object.Moon = &Moon{
+			Size: int(o.moon_size), Planet: ObjectID(o.moon_planet), Center: Point{int(o.orbit_x), int(o.orbit_y)},
+			Radius: int(o.orbit_radius), Angle: int(o.orbit_angle), PeriodSeconds: int(o.orbit_period_seconds),
+		}
+	}
+	if o.has_hydrogen_left != 0 {
+		left := int(o.hydrogen_left)
+		object.HydrogenLeft = &left
+	}
+	object.StorageMax = int(o.storage_max)
+	if o.transfer != 0 {
+		object.Transfer = &Transfer{HydrogenDeposit: int(o.transfer_hydrogen_deposit), Auto: o.transfer_auto != 0}
+	}
+	if o.artifact_boost != 0 {
+		object.ArtifactBoost = &ArtifactBoost{Max: int(o.boost_max), Boosted: int(o.boost_count)}
+	}
+	if o.cerberus_base != 0 {
+		object.CerberusBase = &CerberusBase{HP: int(o.base_hp), Shield: int(o.base_shield)}
+		if o.base_vulnerable != 0 {
+			player := playerInfoOf(&o.base_vulnerable_to)
+			object.CerberusBase.VulnerableTo = &player
+		}
+	}
+	object.MakesShipments = o.makes_shipments != 0
+	object.MaxShipments = int(o.max_shipments)
+	object.CanMakeShipments = o.can_make_shipments_now != 0
+}
+
 func readSector(view *C.hslabs_star_view, i C.int, s *C.hslabs_sector) Sector {
 	sector := Sector{
 		Hex: Hex{int(s.q), int(s.r)}, Center: Point{int(s.x), int(s.y)},
 		Explored: s.explored != 0, Cerberus: s.cerberus != 0, ScannedBy: ObjectID(s.scanned_by),
-		ScanSecondsLeft: int(s.scan_seconds_left),
+		ScanSecondsLeft: int(s.scan_seconds_left), Scannable: s.scannable != 0,
 	}
 	if s.has_data != 0 {
 		data := &SectorData{
@@ -352,6 +618,10 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 		ID: ObjectID(s.id), Owner: PlayerID(s.owner), Type: C.GoString(&s._type[0]), Level: int(s.level),
 		Drone: s.drone != 0, Position: Point{int(s.x), int(s.y)}, HP: int(s.hp), MaxHP: int(s.max_hp),
 		DockedAt: ObjectID(s.docked_at), Travelling: s.travelling != 0, PreparingToDepart: s.preparing_to_depart != 0,
+		HoldUsed: int(s.hold_used), HoldSize: int(s.hold_size),
+	}
+	if s.shipment_drone != 0 {
+		ship.ShipmentDrone = &ShipmentDrone{Hydrogen: int(s.drone_hydrogen), SecondsLeft: int(s.drone_seconds_left)}
 	}
 	for j := C.int(0); j < s.waypoint_count; j++ {
 		var w C.hslabs_waypoint
@@ -414,7 +684,11 @@ func (c *Client) ReadPlayer() (*Player, error) {
 	}
 	return &Player{
 		ID: PlayerID(p.id), HomeStar: StarID(p.home_star), Credits: int(p.credits),
-		HydrogenFP3: int(p.hydrogen_fp3),
+		HydrogenFP3: int(p.hydrogen_fp3), Name: C.GoString(&p.name[0]), Level: int(p.level), XP: int(p.xp),
+		LevelXP: int(p.level_xp), NextLevelXP: int(p.next_level_xp), CreditCap: int(p.credit_cap),
+		Hydrogen: int(p.hydrogen), HydrogenCap: int(p.hydrogen_cap), CreditsPerHour: int(p.credits_per_hour),
+		HydrogenPerHour: int(p.hydrogen_per_hour), NextIncomeSeconds: int(p.next_income_seconds),
+		Crystals: int(p.crystals), Ships: int(p.ships), ShipSlots: int(p.ship_slots),
 	}, nil
 }
 
