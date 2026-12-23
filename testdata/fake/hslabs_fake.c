@@ -494,6 +494,46 @@ hslabs_result hslabs_read_member_levels(hslabs_client *client, int64_t *players,
     return HSLABS_OK;
 }
 
+/* The replay: on, and the keep it was given. */
+static int replay_on;
+static double replay_keep;
+
+struct hslabs_replay {
+    int64_t star;
+    double clock;
+};
+
+void hslabs_record_replay(hslabs_client *client, int on, double keep_seconds) {
+    (void)client;
+    record("record_replay");
+    arg(on);
+    arg((int64_t)keep_seconds);
+    replay_on = on;
+    replay_keep = keep_seconds;
+}
+
+hslabs_result hslabs_read_replay(hslabs_client *client, hslabs_replay **replay) {
+    *replay = NULL;
+    if (!client || !replay_on) return HSLABS_NOT_FOUND;
+    *replay = malloc(sizeof **replay);
+    if (!*replay) return HSLABS_FAILED;
+    (*replay)->star = 8001;
+    (*replay)->clock = 12.5 + replay_keep;
+    return HSLABS_OK;
+}
+
+void hslabs_free_replay(hslabs_replay *replay) { free(replay); }
+
+void hslabs_replay_info(const hslabs_replay *replay, int64_t *star, double *clock) {
+    *star = replay->star;
+    *clock = replay->clock;
+}
+
+const char *hslabs_replay_json(const hslabs_replay *replay) {
+    (void)replay;
+    return "{\"frames\":[]}";
+}
+
 static int fights_on, fight_events_left, departures_left;
 
 void hslabs_record_fights(hslabs_client *client, int on) {

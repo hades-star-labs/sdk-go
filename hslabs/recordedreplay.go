@@ -1,0 +1,55 @@
+package hslabs
+
+/*
+#include <hslabs.h>
+*/
+import "C"
+
+import "time"
+
+// StarReplay is a star's replay as RecordReplay records it.
+type StarReplay struct {
+	Star  StarID
+	Clock time.Duration // how long it has recorded
+	// JSON is the replay, in the replay format of the game's C# capture tool: the hex map and objects, a frame every
+	// five ticks with each ship and rocket, and the rockets' ends.
+	JSON []byte
+}
+
+// RecordReplay records a replay of the client's star while on, sampled at each of its ticks as the game's own code
+// ticks it, and started again whenever the client's star changes; frames older than keep are dropped as ReadReplay
+// reads it (0 keeps them all). It sends nothing.
+func (c *Client) RecordReplay(on bool, keep time.Duration) {
+	if c.c == nil {
+		return
+	}
+	run(func() { C.hslabs_record_replay(c.c, cbool(on), C.double(keep.Seconds())) })
+}
+
+// ReadReplay reads the replay recorded so far. It returns ErrNotFound while RecordReplay is off or before the client's
+// star has ticked.
+func (c *Client) ReadReplay() (*StarReplay, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var replay StarReplay
+	var r C.hslabs_result
+	run(func() {
+		var read *C.hslabs_replay
+		r = C.hslabs_read_replay(c.c, &read)
+		if r != C.HSLABS_OK {
+			return
+		}
+		defer C.hslabs_free_replay(read)
+		var star C.int64_t
+		var clock C.double
+		C.hslabs_replay_info(read, &star, &clock)
+		replay.Star = StarID(star)
+		replay.Clock = time.Duration(float64(clock) * float64(time.Second))
+		replay.JSON = []byte(C.GoString(C.hslabs_replay_json(read)))
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	return &replay, nil
+}

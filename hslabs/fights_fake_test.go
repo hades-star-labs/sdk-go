@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestAskingForTheStarStatusFillsTheConnectionsStatus(t *testing.T) {
@@ -131,5 +132,27 @@ func TestADepartureKindReadsAsAWord(t *testing.T) {
 		if got := kind.String(); got != word {
 			t.Errorf("%d.String() = %q, want %q", int(kind), got, word)
 		}
+	}
+}
+
+func TestARecordedReplayGivesItsStarClockAndJSON(t *testing.T) {
+	client := openFake(t)
+	if _, err := client.ReadReplay(); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ReadReplay() before recording = %v, want ErrNotFound", err)
+	}
+	client.RecordReplay(true, time.Minute)
+	if got := fakeLast(); got.name != "record_replay" || !slices.Equal(got.args, []int64{1, 60}) {
+		t.Errorf("RecordReplay(true, 1m) called %+v", got)
+	}
+	replay, err := client.ReadReplay()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replay.Star != 8001 || replay.Clock != 72500*time.Millisecond || string(replay.JSON) != `{"frames":[]}` {
+		t.Errorf("ReadReplay() = %+v", replay)
+	}
+	client.RecordReplay(false, 0)
+	if _, err := client.ReadReplay(); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ReadReplay() after recording = %v, want ErrNotFound", err)
 	}
 }
