@@ -553,6 +553,14 @@ hslabs_result hslabs_read_leg(hslabs_client *client, int from, int to, hslabs_le
     return HSLABS_OK;
 }
 
+hslabs_result hslabs_crystals_for_seconds(hslabs_client *client, int seconds, int *crystals) {
+    *crystals = 0;
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    *crystals = seconds / 60 + 1;
+    return HSLABS_OK;
+}
+
 hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destination, int *hubs, int capacity,
                                     int *count) {
     static const int path[] = {865, 850};

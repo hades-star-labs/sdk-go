@@ -176,6 +176,13 @@ func TestLegGivesTheHubsAndDistances(t *testing.T) {
 	}
 }
 
+func TestCrystalsForSecondsGivesTheLibrarysPrice(t *testing.T) {
+	client := openFake(t)
+	if got, err := client.CrystalsForSeconds(600); err != nil || got != 11 {
+		t.Errorf("CrystalsForSeconds(600) = %d, %v, want 11", got, err)
+	}
+}
+
 func TestCounterReadsTheCounterAlone(t *testing.T) {
 	client := openFake(t)
 	if got, err := client.Counter(); err != nil || got != 5001 {

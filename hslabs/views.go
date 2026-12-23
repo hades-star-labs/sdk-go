@@ -431,6 +431,21 @@ func (c *Client) Leg(from, to ObjectID) (*Leg, error) {
 	return out, nil
 }
 
+// CrystalsForSeconds reads what speeding up that many seconds costs in crystals, as the speed-up buttons price it. It
+// returns ErrNoStar when the client is in no star.
+func (c *Client) CrystalsForSeconds(seconds int) (int, error) {
+	if c.c == nil {
+		return 0, ErrClosed
+	}
+	var crystals C.int
+	var r C.hslabs_result
+	run(func() { r = C.hslabs_crystals_for_seconds(c.c, C.int(seconds), &crystals) })
+	if err := errorOf(result(r), "", ""); err != nil {
+		return 0, err
+	}
+	return int(crystals), nil
+}
+
 // MovePath reads the warp lane hubs a move of ship to destination would fly through, in order, as the client's own
 // lane search gives them to the move MoveShip makes: empty for a straight flight. It returns a *RefusedError when there
 // is no such move (no such ship or object, or the game has none there), and ErrNoStar when the client is in no star.

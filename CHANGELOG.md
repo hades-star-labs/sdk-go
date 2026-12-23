@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `Client.CrystalsForSeconds`: what speeding up a number of seconds costs in crystals.
 - `Client.Leg`: a leg between two objects as the client flies it; `Object.Dock`, `HoldsShipments` and `FreeRoom`;
   `Ship.HydrogenPer5000` and `RushDiscount`;
   `Tables.HydrogenUnit`.
