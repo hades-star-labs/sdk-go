@@ -271,6 +271,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			HoldsShipments:   true,
 			FreeRoom:         5771,
 			Dock:             Point{X: 5772, Y: 5773},
+			ShipmentTimer:    &ShipmentTimer{TicksToNext: 5774, PeriodSeconds: 5775, Generating: true},
 			CanMakeShipments: true,
 			StorageMax:       5757,
 			Transfer:         &Transfer{HydrogenDeposit: 5758, Auto: true},

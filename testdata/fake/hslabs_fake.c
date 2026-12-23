@@ -887,6 +887,10 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->free_room = 5771;
     out->dock_x = 5772;
     out->dock_y = 5773;
+    out->has_shipment_timer = 1;
+    out->shipment_ticks_to_next = 5774;
+    out->shipment_period_seconds = 5775;
+    out->shipment_generating = 1;
     out->can_make_shipments_now = 1;
     out->storage_max = 5757;
     out->transfer = 1;

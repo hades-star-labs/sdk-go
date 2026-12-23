@@ -290,6 +290,7 @@ type Object struct {
 	HoldsShipments    bool           // ships can leave shipments here
 	FreeRoom          int            // for one that holds shipments: the shipment slots free, overload allowed
 	Dock              Point          // where a ship docks at it
+	ShipmentTimer     *ShipmentTimer // for one that makes shipments: its timer; nil for others
 	CanMakeShipments  bool           // it could make shipments now
 	StorageMax        int            // for a building that stores artifacts: the most it holds
 	Transfer          *Transfer      // for a building that transfers artifacts
@@ -389,6 +390,13 @@ func (c *Client) Counter() (int, error) {
 		return 0, err
 	}
 	return int(counter), nil
+}
+
+// ShipmentTimer is the timer that makes an object's shipments.
+type ShipmentTimer struct {
+	TicksToNext   int  // the ticks until it next fires
+	PeriodSeconds int  // the time between firings at the object's level
+	Generating    bool // it makes shipments now: on, and no artifact here
 }
 
 // Leg is a leg between two objects as the game's client flies it: through the warp lanes its search takes, else
@@ -699,6 +707,12 @@ func readObjectDetails(o *C.hslabs_object, object *Object) {
 	object.HoldsShipments = o.holds_shipments != 0
 	object.FreeRoom = int(o.free_room)
 	object.Dock = Point{X: int(o.dock_x), Y: int(o.dock_y)}
+	if o.has_shipment_timer != 0 {
+		object.ShipmentTimer = &ShipmentTimer{
+			TicksToNext: int(o.shipment_ticks_to_next), PeriodSeconds: int(o.shipment_period_seconds),
+			Generating: o.shipment_generating != 0,
+		}
+	}
 	object.CanMakeShipments = o.can_make_shipments_now != 0
 }
 
