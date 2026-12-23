@@ -54,4 +54,17 @@ func fakeLog(line string, fromClient bool) {
 	C.hslabs_fake_log(cl, cbool(fromClient))
 }
 
+// fakeListen calls the message listener set with a message; -1 with none set.
+func fakeListen(fromServer bool, typ int, name string, bytes []byte, wireBytes int, withheld bool) int {
+	cn := C.CString(name)
+	defer C.free(unsafe.Pointer(cn))
+	var data *C.uint8_t
+	if len(bytes) > 0 {
+		data = (*C.uint8_t)(C.CBytes(bytes))
+		defer C.free(unsafe.Pointer(data))
+	}
+	return int(C.hslabs_fake_listen(cbool(fromServer), C.int(typ), cn, data, C.int(len(bytes)), C.int(wireBytes),
+		cbool(withheld)))
+}
+
 func fakeStopped() bool { return C.hslabs_fake_stopped() != 0 }

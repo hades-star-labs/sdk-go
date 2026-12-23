@@ -461,6 +461,22 @@ void hslabs_set_send_gate(int (*gate)(const hslabs_message *message, void *conte
     gate_context = context;
 }
 
+static void (*message_listener)(const hslabs_connection_message *message, void *context);
+static void *listener_context;
+
+void hslabs_set_message_listener(void (*listener)(const hslabs_connection_message *message, void *context), void *context) {
+    message_listener = listener;
+    listener_context = context;
+}
+
+int hslabs_fake_listen(int from_server, int type, const char *name, const uint8_t *bytes, int size, int wire_bytes,
+                    int withheld) {
+    if (!message_listener) return -1;
+    hslabs_connection_message message = {from_server, type, name, bytes, size, wire_bytes, withheld};
+    message_listener(&message, listener_context);
+    return 0;
+}
+
 int hslabs_fake_gate(int type, const char *name, const char *command, int target) {
     if (!send_gate) return -1;
     hslabs_message message = {type, name, command, target};

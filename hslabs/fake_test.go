@@ -388,3 +388,21 @@ func TestQuoteBuildingGivesTheGamesQuoteAndRefusesAnUnknownType(t *testing.T) {
 		t.Errorf("QuoteBuilding(Nothing) = %v, want a *RefusedError", err)
 	}
 }
+
+func TestTheMessageListenerGetsEachMessageAndStopsWhenCleared(t *testing.T) {
+	var seen []ConnectionMessage
+	SetMessageListener(func(m ConnectionMessage) { seen = append(seen, m) })
+	fakeListen(true, 12, "LogicMessageSolarSystemData", []byte{12, 0, 7}, 40, false)
+	fakeListen(false, 3, "LogicMessageRequestLogin", nil, 64, true)
+	SetMessageListener(nil)
+	if fakeListen(true, 1, "", nil, 0, false) != -1 {
+		t.Error("the listener is still set after SetMessageListener(nil)")
+	}
+	want := []ConnectionMessage{
+		{FromServer: true, Type: 12, Name: "LogicMessageSolarSystemData", Bytes: []byte{12, 0, 7}, WireBytes: 40},
+		{Type: 3, Name: "LogicMessageRequestLogin", WireBytes: 64, Withheld: true},
+	}
+	if !reflect.DeepEqual(seen, want) {
+		t.Errorf("tapped %+v, want %+v", seen, want)
+	}
+}
