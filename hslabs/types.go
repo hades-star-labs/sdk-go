@@ -50,6 +50,7 @@ type Outcome struct {
 	TargetStar   StarID   // a jump: the star it jumps to
 	Seconds      int      // a scan: how long it takes
 	Scanner      ObjectID // a scan: the scanner
+	Shipments    int      // a trade dialog order: the shipments it loads or unloads
 }
 
 func outcomeOf(c *C.hslabs_outcome) Outcome {
@@ -62,5 +63,6 @@ func outcomeOf(c *C.hslabs_outcome) Outcome {
 		TargetStar:   StarID(c.target_star),
 		Seconds:      int(c.seconds),
 		Scanner:      ObjectID(c.scanner),
+		Shipments:    int(c.shipments),
 	}
 }

@@ -48,6 +48,7 @@ static hslabs_result answer(int send, hslabs_outcome *outcome) {
         outcome->crystals = 1005;
         outcome->seconds = 1006;
         outcome->scanner = 1007;
+        outcome->shipments = 1008;
         snprintf(outcome->reason, sizeof outcome->reason, "%s", next_reason);
         snprintf(outcome->reason_id, sizeof outcome->reason_id, "%s", next_reason_id);
     }
@@ -573,6 +574,40 @@ hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destina
     return HSLABS_OK;
 }
 
+hslabs_result hslabs_read_sector_at(hslabs_client *client, int x, int y, int *q, int *r) {
+    *q = *r = 0;
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    if (x < 0) return HSLABS_REFUSED;
+    *q = x / 1000;
+    *r = y / 1000;
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_read_drone_sectors(hslabs_client *client, int q, int r, int *qs, int *rs, int capacity,
+                                        int *count) {
+    *count = 0;
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    if (q != 1 || r != -1) return HSLABS_NOT_FOUND;
+    static const int reachQ[] = {1, 0}, reachR[] = {-1, 0};
+    for (int i = 0; i < capacity && i < 2; i++) {
+        if (qs) qs[i] = reachQ[i];
+        if (rs) rs[i] = reachR[i];
+    }
+    *count = 2;
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_read_design_hold(hslabs_client *client, int ship, int design, int *hold) {
+    *hold = 0;
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    if (ship != 333 || design != 2) return HSLABS_NOT_FOUND;
+    *hold = 7;
+    return HSLABS_OK;
+}
+
 hslabs_result hslabs_read_counter(hslabs_client *client, int *counter) {
     if (!client) return HSLABS_NO_STAR;
     if (next_result != HSLABS_PLANNED) return next_result;
@@ -756,6 +791,15 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->refittable = 1;
     out->hydrogen_per_5000 = 5221;
     out->rush_discount = 5222;
+    out->has_drone_bay = 1;
+    out->drone_bay_slot = 5223;
+    out->drone_bay_hold = 5224;
+    out->drone_bay_launch_hydrogen = 5225;
+    out->has_drone_payout = 1;
+    out->drone_payout_percent = 5226;
+    out->has_drone_root = 1;
+    out->drone_root_x = 5227;
+    out->drone_root_y = 5228;
     return 0;
 }
 
@@ -810,6 +854,7 @@ int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, h
     snprintf(out->not_ready_id, sizeof out->not_ready_id, "TID_TEST");
     out->speeds_mining = 1;
     out->unlocked = 1;
+    out->launches_drone = 1;
     return 0;
 }
 

@@ -110,7 +110,7 @@ func TestAnOutcomeCopiesEachField(t *testing.T) {
 	}
 	want := Outcome{
 		HydrogenFP3: 1001, Ships: 1002, VisitsTarget: true, TargetStar: 1003, Credits: 1004, Crystals: 1005,
-		Seconds: 1006, Scanner: 1007,
+		Seconds: 1006, Scanner: 1007, Shipments: 1008,
 	}
 	if got != want {
 		t.Errorf("outcome = %+v, want %+v", got, want)
@@ -176,6 +176,37 @@ func TestLegGivesTheHubsAndDistances(t *testing.T) {
 	}
 }
 
+func TestSectorAtGivesTheGridsSector(t *testing.T) {
+	client := openFake(t)
+	if got, err := client.SectorAt(Point{2000, -1000}); err != nil || got != (Hex{2, -1}) {
+		t.Errorf("SectorAt(2000, -1000) = %v, %v, want {2 -1}", got, err)
+	}
+	if _, err := client.SectorAt(Point{-1, 0}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("SectorAt outside the grid = %v, want ErrNotFound", err)
+	}
+}
+
+func TestDroneSectorsGivesTheReachInOrder(t *testing.T) {
+	client := openFake(t)
+	got, err := client.DroneSectors(Hex{1, -1})
+	if err != nil || !slices.Equal(got, []Hex{{1, -1}, {0, 0}}) {
+		t.Errorf("DroneSectors({1 -1}) = %v, %v, want [{1 -1} {0 0}]", got, err)
+	}
+	if _, err := client.DroneSectors(Hex{9, 9}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("DroneSectors of no sector = %v, want ErrNotFound", err)
+	}
+}
+
+func TestDesignHoldGivesTheHoldInTheDesign(t *testing.T) {
+	client := openFake(t)
+	if got, err := client.DesignHold(333, 2); err != nil || got != 7 {
+		t.Errorf("DesignHold(333, 2) = %d, %v, want 7", got, err)
+	}
+	if _, err := client.DesignHold(333, 9); !errors.Is(err, ErrNotFound) {
+		t.Errorf("DesignHold of no design = %v, want ErrNotFound", err)
+	}
+}
+
 func TestCrystalsForSecondsGivesTheLibrarysPrice(t *testing.T) {
 	client := openFake(t)
 	if got, err := client.CrystalsForSeconds(600); err != nil || got != 11 {
@@ -211,6 +242,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 		return PlayerInfo{ID: PlayerID(base), Name: fmt.Sprintf("Player %d", base), RedStarLevel: base + 1}
 	}
 	member, joined, against := info(5051), info(5061), info(5763)
+	payout := 5226
 	want := &Star{
 		ID: 5001, Type: WhiteStar, Owner: 5002, Subtick: 5003, Counter: 5004,
 		Anomaly:           &Anomaly{ID: 5005, Position: Point{5006, 5007}, Sector: &Hex{5008, 5009}},
@@ -229,7 +261,8 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 		}},
 		Ships: []Ship{{
 			ID: 5201, Owner: 5202, Type: "Transport", Level: 5203, Drone: true, WhiteStarOnly: true, Refittable: true,
-			HydrogenPer5000: 5221, RushDiscount: 5222,
+			HydrogenPer5000: 5221, RushDiscount: 5222, DroneRoot: &Point{5227, 5228},
+			DroneBay: &DroneBay{Slot: 5223, Hold: 5224, LaunchHydrogen: 5225, PayoutPercent: &payout},
 			Position: Point{5204, 5205},
 			HP:       5206, MaxHP: 5207, DockedAt: 5208, Travelling: true, PreparingToDepart: true,
 			Route: []Waypoint{{Object: 5301, Position: Point{5302, 5303}}},
@@ -237,7 +270,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			Modules: []Module{{
 				Type: "MiningBoost", Slot: 5501, Level: 5502, CooldownTicks: 5503, ActiveTicks: 5504,
 				Ready: true, NotReady: "not ready for a test", NotReadyID: "TID_TEST", SpeedsMining: true,
-				Unlocked: true,
+				Unlocked: true, LaunchesDrone: true,
 			}},
 			Miner: &Miner{
 				Mining: true, MiningSector: &Hex{5601, 5602}, TargetField: 5603, HydrogenFP3: 5604,

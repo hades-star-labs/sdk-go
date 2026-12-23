@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `Ship.DroneBay`, `Ship.DroneRoot` and `Module.LaunchesDrone`; `Client.SectorAt`, `DroneSectors` and `DesignHold`; `Outcome.Shipments`.
 - `Object.ShipmentTimer`: the ticks to its next firing, its period and whether it makes shipments now.
 - `Client.CrystalsForSeconds`: what speeding up a number of seconds costs in crystals.
 - `Client.Leg`: a leg between two objects as the client flies it; `Object.Dock`, `HoldsShipments` and `FreeRoom`;

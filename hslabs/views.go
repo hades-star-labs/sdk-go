@@ -171,6 +171,22 @@ type Ship struct {
 	HydrogenPer5000 int
 	// RushDiscount is the hydrogen discount its Rush module gives a move in a Yellow Star, in percent; 0 with no Rush.
 	RushDiscount int
+	DroneBay     *DroneBay // for a ship with a Shipment Drone module; nil for others
+	DroneRoot    *Point    // for a Shipment Drone: where it was launched from; nil for other ships
+}
+
+// DroneBay is a ship's Shipment Drone module (the first of its modules that launches one) and the drone it would
+// launch.
+type DroneBay struct {
+	Slot int // the module's slot, as ActivateModuleOn takes it
+	// Hold is the hold of the drone it launches in this star: the spawned ship's job capacity at the module's level;
+	// 0 when it spawns no ship here.
+	Hold           int
+	LaunchHydrogen int // a launch's hydrogen, whole
+	// PayoutPercent is, for the player's own ships, the bonus the drone adds to each shipment it delivers, in percent,
+	// as the launch sets it from the module, the Shipment Computer and the drone's Trade Burst; nil when the player
+	// lacks either of those.
+	PayoutPercent *int
 }
 
 // Waypoint is a point of a ship's route.
@@ -191,6 +207,7 @@ type Module struct {
 	NotReadyID    string // the game's text id for why not (TID_...), or empty
 	SpeedsMining  bool   // a Mining slot's module that speeds mining, such as Mining Boost
 	Unlocked      bool   // the player's own ships: the player has unlocked the module
+	LaunchesDrone bool   // it launches a Shipment Drone
 }
 
 // Miner is what a Miner is doing.
@@ -452,6 +469,69 @@ func (c *Client) CrystalsForSeconds(seconds int) (int, error) {
 		return 0, err
 	}
 	return int(crystals), nil
+}
+
+// SectorAt reads the sector at a point as the star's hex grid places it. It returns ErrNotFound outside the grid and
+// ErrNoStar when the client is in no star.
+func (c *Client) SectorAt(p Point) (Hex, error) {
+	if c.c == nil {
+		return Hex{}, ErrClosed
+	}
+	var q, r C.int
+	var res C.hslabs_result
+	run(func() { res = C.hslabs_read_sector_at(c.c, C.int(p.X), C.int(p.Y), &q, &r) })
+	if res == C.HSLABS_REFUSED {
+		return Hex{}, ErrNotFound
+	}
+	if err := errorOf(result(res), "", ""); err != nil {
+		return Hex{}, err
+	}
+	return Hex{int(q), int(r)}, nil
+}
+
+// DroneSectors reads the sectors a Shipment Drone launched in a sector can reach: the sector itself and each the
+// game's lane search finds accessible from it by a direct warp lane path that Cerberus does not hold, in the search's
+// order. It returns ErrNotFound for no such sector and ErrNoStar when the client is in no star.
+func (c *Client) DroneSectors(from Hex) ([]Hex, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var r C.hslabs_result
+	var qs, rs []C.int
+	run(func() {
+		var count C.int
+		r = C.hslabs_read_drone_sectors(c.c, C.int(from.Q), C.int(from.R), nil, nil, 0, &count)
+		if r != C.HSLABS_OK || count == 0 {
+			return
+		}
+		qs, rs = make([]C.int, int(count)), make([]C.int, int(count))
+		r = C.hslabs_read_drone_sectors(c.c, C.int(from.Q), C.int(from.R), &qs[0], &rs[0], count, &count)
+		qs, rs = qs[:min(int(count), len(qs))], rs[:min(int(count), len(rs))]
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	sectors := make([]Hex, 0, len(qs))
+	for i := range qs {
+		sectors = append(sectors, Hex{int(qs[i]), int(rs[i])})
+	}
+	return sectors, nil
+}
+
+// DesignHold reads the shipment slots a ship would have in one of the player's saved designs (an index as Designs
+// gives it): the ship's job capacity at its level and each module's extra trade slots at the player's level of it.
+// It returns ErrNotFound for no such ship or design and ErrNoStar when the client is in no star.
+func (c *Client) DesignHold(ship ObjectID, design int) (int, error) {
+	if c.c == nil {
+		return 0, ErrClosed
+	}
+	var hold C.int
+	var r C.hslabs_result
+	run(func() { r = C.hslabs_read_design_hold(c.c, C.int(ship), C.int(design), &hold) })
+	if err := errorOf(result(r), "", ""); err != nil {
+		return 0, err
+	}
+	return int(hold), nil
 }
 
 // MovePath reads the warp lane hubs a move of ship to destination would fly through, in order, as the client's own
@@ -768,6 +848,18 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 	if s.shipment_drone != 0 {
 		ship.ShipmentDrone = &ShipmentDrone{Hydrogen: int(s.drone_hydrogen), SecondsLeft: int(s.drone_seconds_left)}
 	}
+	if s.has_drone_bay != 0 {
+		ship.DroneBay = &DroneBay{
+			Slot: int(s.drone_bay_slot), Hold: int(s.drone_bay_hold), LaunchHydrogen: int(s.drone_bay_launch_hydrogen),
+		}
+		if s.has_drone_payout != 0 {
+			percent := int(s.drone_payout_percent)
+			ship.DroneBay.PayoutPercent = &percent
+		}
+	}
+	if s.has_drone_root != 0 {
+		ship.DroneRoot = &Point{int(s.drone_root_x), int(s.drone_root_y)}
+	}
 	for j := C.int(0); j < s.waypoint_count; j++ {
 		var w C.hslabs_waypoint
 		if C.hslabs_star_ship_waypoint(view, i, j, &w) == 0 {
@@ -787,7 +879,7 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 				Type: C.GoString(&m._type[0]), Slot: int(m.slot),
 				Level: int(m.level), CooldownTicks: int(m.cooldown_ticks), ActiveTicks: int(m.active_ticks),
 				Ready: m.ready != 0, NotReady: C.GoString(&m.not_ready[0]), NotReadyID: C.GoString(&m.not_ready_id[0]),
-				SpeedsMining: m.speeds_mining != 0, Unlocked: m.unlocked != 0,
+				SpeedsMining: m.speeds_mining != 0, Unlocked: m.unlocked != 0, LaunchesDrone: m.launches_drone != 0,
 			})
 		}
 	}
