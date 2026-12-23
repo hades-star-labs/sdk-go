@@ -554,6 +554,14 @@ hslabs_result hslabs_read_leg(hslabs_client *client, int from, int to, hslabs_le
     return HSLABS_OK;
 }
 
+hslabs_result hslabs_read_tables_checksum(hslabs_client *client, char checksum[33]) {
+    checksum[0] = 0;
+    if (!client) return HSLABS_NOT_FOUND;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    snprintf(checksum, 33, "%s", "0123456789abcdef0123456789abcdef");
+    return HSLABS_OK;
+}
+
 hslabs_result hslabs_crystals_for_seconds(hslabs_client *client, int seconds, int *crystals) {
     *crystals = 0;
     if (!client) return HSLABS_NO_STAR;

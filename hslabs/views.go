@@ -456,6 +456,22 @@ func (c *Client) Leg(from, to ObjectID) (*Leg, error) {
 	return out, nil
 }
 
+// TablesChecksum reads the data tables' checksum the client sends the server when it connects, as 32 lowercase
+// hexadecimal digits: it names the set of tables the client runs. It returns ErrNotFound for a client that holds no
+// tables, such as a forecast.
+func (c *Client) TablesChecksum() (string, error) {
+	if c.c == nil {
+		return "", ErrClosed
+	}
+	var checksum [33]C.char
+	var r C.hslabs_result
+	run(func() { r = C.hslabs_read_tables_checksum(c.c, &checksum[0]) })
+	if err := errorOf(result(r), "", ""); err != nil {
+		return "", err
+	}
+	return C.GoString(&checksum[0]), nil
+}
+
 // CrystalsForSeconds reads what speeding up that many seconds costs in crystals, as the speed-up buttons price it. It
 // returns ErrNoStar when the client is in no star.
 func (c *Client) CrystalsForSeconds(seconds int) (int, error) {

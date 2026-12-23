@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `Client.TablesChecksum`: the data tables' checksum the client sends the server when it connects.
 - `Ship.DroneBay`, `Ship.DroneRoot` and `Module.LaunchesDrone`; `Client.SectorAt`, `DroneSectors` and `DesignHold`; `Outcome.Shipments`.
 - `Object.ShipmentTimer`: the ticks to its next firing, its period and whether it makes shipments now.
 - `Client.CrystalsForSeconds`: what speeding up a number of seconds costs in crystals.

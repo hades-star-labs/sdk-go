@@ -214,6 +214,13 @@ func TestCrystalsForSecondsGivesTheLibrarysPrice(t *testing.T) {
 	}
 }
 
+func TestTablesChecksumGivesTheLibrarysDigits(t *testing.T) {
+	client := openFake(t)
+	if got, err := client.TablesChecksum(); err != nil || got != "0123456789abcdef0123456789abcdef" {
+		t.Errorf("TablesChecksum() = %q, %v", got, err)
+	}
+}
+
 func TestCounterReadsTheCounterAlone(t *testing.T) {
 	client := openFake(t)
 	if got, err := client.Counter(); err != nil || got != 5001 {
