@@ -182,3 +182,14 @@ func TestATakenFastForwardGivesItsStarTimesAndStates(t *testing.T) {
 		t.Errorf("TakeFastForward() again = %v, want ErrNotFound", err)
 	}
 }
+
+func TestAReplayReadNowGivesOneFrameOfTheStarWithNoRecording(t *testing.T) {
+	client := openFake(t)
+	replay, err := client.ReadReplayNow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replay.Star != 8002 || replay.Clock != 0 || string(replay.JSON) != `{"frames":[]}` {
+		t.Errorf("ReadReplayNow() = %d, %v, %s", replay.Star, replay.Clock, replay.JSON)
+	}
+}

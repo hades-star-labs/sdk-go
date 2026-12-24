@@ -29,6 +29,16 @@ func (c *Client) RecordReplay(on bool, keep time.Duration) {
 // ReadReplay reads the replay recorded so far. It returns ErrNotFound while RecordReplay is off or before the client's
 // star has ticked.
 func (c *Client) ReadReplay() (*StarReplay, error) {
+	return c.readReplay(false)
+}
+
+// ReadReplayNow gives one frame of the client's star as it is now (a forecast's copy on a forecast), with no
+// recording; its clock is 0. It returns ErrNoStar when the client is in no star.
+func (c *Client) ReadReplayNow() (*StarReplay, error) {
+	return c.readReplay(true)
+}
+
+func (c *Client) readReplay(now bool) (*StarReplay, error) {
 	if c.c == nil {
 		return nil, ErrClosed
 	}
@@ -36,7 +46,11 @@ func (c *Client) ReadReplay() (*StarReplay, error) {
 	var r C.hslabs_result
 	run(func() {
 		var read *C.hslabs_replay
-		r = C.hslabs_read_replay(c.c, &read)
+		if now {
+			r = C.hslabs_read_replay_now(c.c, &read)
+		} else {
+			r = C.hslabs_read_replay(c.c, &read)
+		}
 		if r != C.HSLABS_OK {
 			return
 		}

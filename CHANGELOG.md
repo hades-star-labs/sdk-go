@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- One frame of the client's star as a replay, a forecast's copy included (`ReadReplayNow`).
 - A rebuilt star's players' corporations and the ships that leave it (`PlayerCorporation`, `RecordDepartures`,
   `TakeDepartures`), and reading a recorded answer of held orders (`ReadHeldOrders`).
 - The fast-forward the client makes of its player's own star on arriving, step by step (`RecordFastForwards`,

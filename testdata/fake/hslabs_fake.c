@@ -522,6 +522,16 @@ hslabs_result hslabs_read_replay(hslabs_client *client, hslabs_replay **replay) 
     return HSLABS_OK;
 }
 
+hslabs_result hslabs_read_replay_now(hslabs_client *client, hslabs_replay **replay) {
+    *replay = NULL;
+    if (!client) return HSLABS_NO_STAR;
+    *replay = malloc(sizeof **replay);
+    if (!*replay) return HSLABS_FAILED;
+    (*replay)->star = 8002;
+    (*replay)->clock = 0;
+    return HSLABS_OK;
+}
+
 void hslabs_free_replay(hslabs_replay *replay) { free(replay); }
 
 void hslabs_replay_info(const hslabs_replay *replay, int64_t *star, double *clock) {
