@@ -49,6 +49,7 @@ static hslabs_result answer(int send, hslabs_outcome *outcome) {
         outcome->seconds = 1006;
         outcome->scanner = 1007;
         outcome->shipments = 1008;
+        snprintf(outcome->command, sizeof outcome->command, "%s", "FakeCommand");
         snprintf(outcome->reason, sizeof outcome->reason, "%s", next_reason);
         snprintf(outcome->reason_id, sizeof outcome->reason_id, "%s", next_reason_id);
     }

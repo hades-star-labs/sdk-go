@@ -134,7 +134,7 @@ func TestAnOutcomeCopiesEachField(t *testing.T) {
 	}
 	want := Outcome{
 		HydrogenFP3: 1001, Ships: 1002, VisitsTarget: true, TargetStar: 1003, Credits: 1004, Crystals: 1005,
-		Seconds: 1006, Scanner: 1007, Shipments: 1008,
+		Seconds: 1006, Scanner: 1007, Shipments: 1008, Command: "FakeCommand",
 	}
 	if got != want {
 		t.Errorf("outcome = %+v, want %+v", got, want)

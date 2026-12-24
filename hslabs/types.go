@@ -51,6 +51,7 @@ type Outcome struct {
 	Seconds      int      // a scan: how long it takes
 	Scanner      ObjectID // a scan: the scanner
 	Shipments    int      // a trade dialog order: the shipments it loads or unloads
+	Command      string   // a planned or sent order: its command, as Message.Command names it
 }
 
 func outcomeOf(c *C.hslabs_outcome) Outcome {
@@ -64,5 +65,6 @@ func outcomeOf(c *C.hslabs_outcome) Outcome {
 		Seconds:      int(c.seconds),
 		Scanner:      ObjectID(c.scanner),
 		Shipments:    int(c.shipments),
+		Command:      C.GoString(&c.command[0]),
 	}
 }
