@@ -228,6 +228,26 @@ hslabs_result hslabs_set_module_auto_activate(hslabs_client *client, int ship, i
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_install_module(hslabs_client *client, int ship, int slot, const char *type, hslabs_module_form form,
+                                    int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("install_module");
+    snprintf(last.text, sizeof last.text, "%s", type ? type : "");
+    arg((long long)ship);
+    arg((long long)slot);
+    arg((long long)form);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_swap_modules(hslabs_client *client, int ship, int slot, int other, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("swap_modules");
+    arg((long long)ship);
+    arg((long long)slot);
+    arg((long long)other);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
     (void)client;
     record("colonize_planet");

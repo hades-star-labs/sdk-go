@@ -312,6 +312,43 @@ func (x SetModuleAutoActivate) call(c *C.hslabs_client, send C.int, o *C.hslabs_
 	return C.hslabs_set_module_auto_activate(c, C.int(x.Ship), C.int(x.Slot), cbool(x.On), send, o)
 }
 
+// ModuleForm is the form of a module to install, as the add-module list item's quantum buttons pick it.
+type ModuleForm int
+
+// The forms of a module.
+const (
+	ModulePlain ModuleForm = iota // the module itself
+	ModuleDark                    // its dark quantum form
+	ModuleLight                   // its light quantum form
+)
+
+// InstallModule installs a module of the data type (such as "Stealth") in a slot of a ship of the player's, at the
+// level the player has it, in the form asked, as the ship upgrade dialog's add-module list does. An empty Module
+// takes the slot's module out (not a weapon).
+type InstallModule struct {
+	Ship   ObjectID
+	Slot   int
+	Module string
+	Form   ModuleForm
+}
+
+func (x InstallModule) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	cm := C.CString(x.Module)
+	defer C.free(unsafe.Pointer(cm))
+	return C.hslabs_install_module(c, C.int(x.Ship), C.int(x.Slot), cm, C.hslabs_module_form(x.Form), send, o)
+}
+
+// SwapModules swaps the modules of two slots of a ship of the player's, as dragging one slot onto the other in the
+// ship upgrade dialog does. The slots must be of the same kind, and one at least filled.
+type SwapModules struct {
+	Ship        ObjectID
+	Slot, Other int
+}
+
+func (x SwapModules) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_swap_modules(c, C.int(x.Ship), C.int(x.Slot), C.int(x.Other), send, o)
+}
+
 // ColonizePlanet colonises a planet in the player's own Yellow Star, as its colonise button does, for credits. A
 // ship of the player's must be docked at it.
 type ColonizePlanet struct {
