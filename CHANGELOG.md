@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- The corporation flagship's moves, route orders and modules, through `Move`, the route orders and
+  `ActivateModule`, for its corporation's leader or a co-leader.
 - `ActivateShipmentRelay`: the Shipment Relay's teleport of a sector's shipments, at a bonus level.
 - `RushQuantumStarReveal` and `RefreshQuantumStarShip`: the Quantum Star's rush and refresh buttons.
 - `CustomizePlanet` and `CustomizeStar`: changing a planet's or the star's look, as the customise screen does.
