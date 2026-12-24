@@ -776,6 +776,52 @@ hslabs_result hslabs_read_counter(hslabs_client *client, int *counter) {
 
 void hslabs_free_star(hslabs_star_view *view) { (void)view; }
 
+/* Fast-forwards: while on, one waits to be taken, with two states. */
+static int fast_forwards_on, fast_forward_waiting;
+struct hslabs_fast_forward {
+    int freed;
+};
+static struct hslabs_fast_forward the_fast_forward;
+
+void hslabs_record_fast_forwards(hslabs_client *client, int on) {
+    (void)client;
+    record("record_fast_forwards");
+    arg(on);
+    fast_forwards_on = on;
+    fast_forward_waiting = on;
+}
+
+hslabs_result hslabs_take_fast_forward(hslabs_client *client, hslabs_fast_forward **fast_forward) {
+    *fast_forward = NULL;
+    if (!client || !fast_forward_waiting) return HSLABS_NOT_FOUND;
+    fast_forward_waiting = 0;
+    *fast_forward = &the_fast_forward;
+    return HSLABS_OK;
+}
+
+void hslabs_free_fast_forward(hslabs_fast_forward *fast_forward) { (void)fast_forward; }
+
+void hslabs_fast_forward_info(const hslabs_fast_forward *fast_forward, int64_t *star, int64_t *arrived_ms,
+                              int *seconds, int *steps, int *states) {
+    (void)fast_forward;
+    *star = 9501;
+    *arrived_ms = 1797760000123;
+    *seconds = 3600;
+    *steps = 9502;
+    *states = 2;
+}
+
+hslabs_result hslabs_fast_forward_state(const hslabs_fast_forward *fast_forward, int index, int *seconds_in,
+                                        hslabs_star_view **star) {
+    (void)fast_forward;
+    *star = NULL;
+    *seconds_in = 0;
+    if (index < 0 || index > 1) return HSLABS_NOT_FOUND;
+    *seconds_in = index * 3600;
+    *star = &the_star;
+    return HSLABS_OK;
+}
+
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
     (void)view;
     memset(star, 0, sizeof *star);

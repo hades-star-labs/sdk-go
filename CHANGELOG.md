@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- The fast-forward the client makes of its player's own star on arriving, step by step (`RecordFastForwards`,
+  `TakeFastForward`).
 - `AskForStarStatus`, `AskForHeldOrders` and `AskForMembers`, with `Client.WhiteStars`, `HeldOrders` and `MemberLevels`
   to read the answers; `Connection.StatusReceived` and `VisitRefused`; `Client.StopVisit`.
 - `Client.RecordFights`, `TakeFightEvents` and `TakeFightTallies`: a fight's kills, losses, jumps and refreshes and each

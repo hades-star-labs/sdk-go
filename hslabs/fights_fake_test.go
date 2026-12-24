@@ -156,3 +156,29 @@ func TestARecordedReplayGivesItsStarClockAndJSON(t *testing.T) {
 		t.Errorf("ReadReplay() after recording = %v, want ErrNotFound", err)
 	}
 }
+
+func TestATakenFastForwardGivesItsStarTimesAndStates(t *testing.T) {
+	client := openFake(t)
+	if _, err := client.TakeFastForward(); !errors.Is(err, ErrNotFound) {
+		t.Errorf("TakeFastForward() before recording = %v, want ErrNotFound", err)
+	}
+	client.RecordFastForwards(true)
+	defer client.RecordFastForwards(false)
+	if got := fakeLast(); got.name != "record_fast_forwards" || !slices.Equal(got.args, []int64{1}) {
+		t.Errorf("RecordFastForwards(true) called %+v", got)
+	}
+	taken, err := client.TakeFastForward()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if taken.Star != 9501 || !taken.Arrived.Equal(time.UnixMilli(1797760000123)) || taken.Seconds != 3600 ||
+		taken.Steps != 9502 || len(taken.States) != 2 {
+		t.Fatalf("TakeFastForward() = %+v", taken)
+	}
+	if taken.States[1].SecondsIn != 3600 || taken.States[1].Star == nil || taken.States[1].Star.ID != 5001 {
+		t.Errorf("the last state = %+v", taken.States[1])
+	}
+	if _, err := client.TakeFastForward(); !errors.Is(err, ErrNotFound) {
+		t.Errorf("TakeFastForward() again = %v, want ErrNotFound", err)
+	}
+}
