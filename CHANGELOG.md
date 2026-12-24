@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- Examples that forecast a scan, keep a session's messages, rebuild a kept session offline against the client's
+  checksums and export a kept star or player message, and shorter examples in the package's documentation.
 - A rebuilt star's fast-forward as its load makes it (`LoadRebuiltStarRecordingFastForward`, `FastForwardOnLoad`), and
   its replay as a rebuild plays it (`RecordReplay`, `SampleReplay`, `NoteReplayOrder`, `NoteReplayLoss`, `EndReplay`).
 - Exporting a recorded star's or player's message as the game's C# capture tool does (`ExportRecordedMessage`).
@@ -65,5 +67,6 @@ All notable changes to this project are documented in this file. The format foll
 - `Miner.MiningSector` is a `*Hex`, nil when the game names no sector for a Miner at work.
 
 ### Fixed
+- The README lists everything the package binds.
 - A call made while the game thread was busy with another goroutine's ran at once on the caller's thread; it now
   waits its turn on the game thread.

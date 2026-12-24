@@ -16,5 +16,11 @@
 //		_, err = client.Send(move)
 //	}
 //
+// Besides orders and views, a client asks the server as the game's screens do (AskForStarStatus, AskForHeldOrders,
+// AskForMembers), answers the questions the game's screens ask (MovePath, Leg, SectorAt, QuoteBuilding,
+// CrystalsForSeconds), forecasts its star on a copy (Client.Forecast), and records fights, replays and the
+// fast-forward of its time away. SetMessageListener gives every message it sends and receives; LoadRebuiltStar plays a
+// kept star again offline, and ExportRecordedMessage exports a kept message as the game's capture tool does.
+//
 // Only the SDK's stable tier is bound: there is no call that sends a raw message or command.
 package hslabs

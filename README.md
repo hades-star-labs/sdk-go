@@ -41,23 +41,41 @@ default:
 
 The SDK's stable C API (`hslabs.h`), whole:
 
-- **The client**: `Open` (and `Start`, optional), `Connect`, `Step`, `State`; `LinkDevice` and `CreateAccount` for
-  the account, each taking a `context.Context`. `Open` takes options: `WithLogger` (a `*slog.Logger`),
-  `WithSendGate` and `ReportAndroid`.
+- **The client**: `Open` (and `Start`, optional), `Connect`, `Step`, `State`, `Close`; `LinkDevice` and
+  `CreateAccount` for the account, each taking a `context.Context`, and `HasAccount`. `Open` takes options:
+  `WithLogger` (a `*slog.Logger`), `WithSendGate` and `ReportAndroid`.
 - **Orders**: one struct for each button that sends something, with named fields, such as `MoveShip{Ship, To}` or
   `ScanSector{Sector}`. `Client.Plan` runs the game's checks and gives what it costs, sending nothing;
-  `Client.Send` sends it. The SDK's `docs/actions.md` lists the button each one matches.
+  `Client.Send` sends it. The SDK's `docs/actions.md` lists the button each one matches. An action with an optional
+  argument is two orders: `ActivateModule` and `ActivateModuleOn`, `LoadArtifact` and `LoadArtifactOnto`,
+  `UnloadArtifact` and `UnloadArtifactFrom`, `BuyBuilding` and `BuyBuildingPair`, `ClaimResearch` and
+  `ClaimAllResearch`.
+- **Asking the server**, as orders too: `AskForStarStatus` (the White Stars, then in `State`), `AskForHeldOrders`
+  (then `HeldOrders`) and `AskForMembers` (then `MemberLevels`); `StopVisit` gives up a visit that does not arrive.
 - **Errors**: a refusal is a `*RefusedError` with the game's reason and text id; `ErrNoStar`, `ErrNotFound`,
   `ErrNotSent`, `ErrNoAccount` and `ErrClosed` are tested with `errors.Is`.
 - **Views**: `ReadStar`, `ReadPlayer` and `ReadDesigns`, copied out into plain Go structs: the star's ships with
   their modules, cargo, routes, Miner programs and the saved designs they wear; its other objects with their
   shipments, stored artifacts, warp lanes, research slots and construction; its sectors; and the player's saved
-  designs.
-  Ids are typed (`ObjectID`, `StarID`, `PlayerID`, `ShipmentID`), and `None` is no object.
+  designs. Ids are typed (`ObjectID`, `StarID`, `PlayerID`, `ShipmentID`), and `None` is no object.
+- **Routes, the map and prices**: `Counter`, `MovePath`, `Leg`, `SectorAt`, `DroneSectors`, `DesignHold`,
+  `Designs` (the designs a ship's refit offers), `QuoteBuilding`, `CrystalsForSeconds` (with a client, or the
+  package's own once a client has loaded the tables), `QuantumStarJumpCost`, `ReadTables` and `TablesChecksum`.
 - **Forecasts**: `Client.Forecast` gives a client on a copy of the star, played on by the star's own logic; its
   orders and views work on the copy, and its orders never reach the server. `Tick` plays it on, with a step after
   each tick that may read it and send it orders; `RollCounter` and `RevealSector` roll its counter and finish a scan
   now.
+- **Records**: `RecordFights` with `TakeFightEvents` and `TakeFightTallies`; `TakeDepartures`, `ReadShipStates`
+  and `PlayerCorporation`; `RecordReplay` with `ReadReplay`, and `ReadReplayNow` for one frame; `RecordFastForwards`
+  with `TakeFastForward`, the fast-forward of the time away the client makes on arriving.
+- **The message listener**: `SetMessageListener` gives every message sent and received, for a program that keeps
+  its sessions.
+- **Recordings, offline**: `ReadRecordedMessage` says what a kept message is; `LoadRebuiltStar` rebuilds a star from
+  its snapshot to schedule the confirmed orders into (`Schedule`, `ScheduleHeld`, `ReadHeldOrders`), tick and compare
+  checksums, read and follow (`Read`, `Ships`, `Due`, `RecordDepartures`), keep a replay of (`RecordReplay` to
+  `EndReplay`) and, with `LoadRebuiltStarRecordingFastForward`, give its time away's fast-forward;
+  `ExportRecordedMessage` exports a kept star or player message as the game's capture tool does. Each needs a client
+  open, which need not connect, for the data tables.
 - **Replaying a recording**: `Client.Replay` hands a client that never connected the messages a recording kept: a
   recorded login and star data put it in that star, offline.
 
@@ -98,7 +116,17 @@ release, so the module builds without the submodule.
 Set `HSLABS_GAME` to the folder holding the game's `libHs.App.Android.so` and `Open` starts the runtime from it;
 `Start` takes the library's path instead.
 
-`examples/print_star` logs in and prints your star.
+The examples, each with its usage at the top of its source:
+
+| Example | What it does |
+|---|---|
+| `examples/print_star` | logs in and prints your star |
+| `examples/forecast_scan` | forecasts what a scan will reveal, on a copy of your star, sending nothing |
+| `examples/record_messages` | keeps every message of a session, one file each |
+| `examples/rebuild_recording` | rebuilds a kept session's star offline and checks it against the client's checksums |
+| `examples/export_message` | exports a kept star or player message as JSON, as the game's capture tool does |
+
+The package's documentation has shorter examples beside the calls they show (`hslabs/example_test.go`).
 
 ## What it is not
 

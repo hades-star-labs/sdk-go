@@ -28,6 +28,7 @@ type RefusedError struct {
 	ReasonID string // the game's text id for the refusal (TID_...), or empty
 }
 
+// Error gives the refusal with the game's reason.
 func (e *RefusedError) Error() string { return "hslabs: refused: " + e.Reason }
 
 // result is what the C API says became of a call.
