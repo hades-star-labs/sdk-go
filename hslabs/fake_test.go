@@ -94,6 +94,8 @@ func TestEachOrderPassesItsFieldsInTheCAPIsOrder(t *testing.T) {
 		{InstallModule{Ship: 99, Slot: 3, Module: "Stealth", Form: ModuleDark}, "install_module", []int64{99, 3, 1}, "Stealth"},
 		{InstallModule{Ship: 99, Slot: 4}, "install_module", []int64{99, 4, 0}, ""},
 		{SwapModules{Ship: 99, Slot: 1, Other: 2}, "swap_modules", []int64{99, 1, 2}, ""},
+		{BuildShip{Ship: "Transport", Design: NoDesign}, "build_ship", []int64{-1}, "Transport"},
+		{BuildShip{Ship: "Miner", Design: 2}, "build_ship", []int64{2}, "Miner"},
 		{UpgradePlanet{Planet: 93}, "upgrade_planet", []int64{93}, ""},
 		{FinishPlanetUpgradeNow{Planet: 94}, "finish_planet_upgrade_now", []int64{94}, ""},
 	} {

@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `BuildShip`: building a ship at the shipyard, plain or to a saved design, as the build list does.
 - `InstallModule` and `SwapModules`: fitting a ship's modules as the ship upgrade dialog does, a module plain or in
   its dark or light form, or taken out.
 - Renaming a ship, a planet or a building, disbanding a ship, and switching a module's auto-activation

@@ -349,6 +349,23 @@ func (x SwapModules) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C
 	return C.hslabs_swap_modules(c, C.int(x.Ship), C.int(x.Slot), C.int(x.Other), send, o)
 }
 
+// NoDesign builds a ship without a saved design.
+const NoDesign = -1
+
+// BuildShip builds a ship of the data type (such as "Transport") at the player's shipyard, at the level researched,
+// for credits, as the build list's item does. Design is an index into the player's saved designs to build it fitted
+// to, or NoDesign.
+type BuildShip struct {
+	Ship   string
+	Design int
+}
+
+func (x BuildShip) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	cs := C.CString(x.Ship)
+	defer C.free(unsafe.Pointer(cs))
+	return C.hslabs_build_ship(c, cs, C.int(x.Design), send, o)
+}
+
 // ColonizePlanet colonises a planet in the player's own Yellow Star, as its colonise button does, for credits. A
 // ship of the player's must be docked at it.
 type ColonizePlanet struct {

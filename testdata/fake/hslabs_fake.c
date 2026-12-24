@@ -248,6 +248,14 @@ hslabs_result hslabs_swap_modules(hslabs_client *client, int ship, int slot, int
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_build_ship(hslabs_client *client, const char *type, int design, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("build_ship");
+    snprintf(last.text, sizeof last.text, "%s", type ? type : "");
+    arg((long long)design);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
     (void)client;
     record("colonize_planet");
