@@ -7,11 +7,11 @@ import "C"
 
 import "time"
 
-// FastForward is a fast-forward of the player's own star as the client made it on arriving, the star sent being as it
-// was saved: the game's own code working out the time nobody was logged in.
+// FastForward is a fast-forward of a star as the client makes it on arriving, the star sent being as it was saved: the
+// game's own code working out the time nobody was logged in.
 type FastForward struct {
 	Star    StarID
-	Arrived time.Time // the program's clock
+	Arrived time.Time // the program's clock; zero for a rebuilt star's, whose arrival its recording gives
 	Seconds int       // fast-forwarded
 	Steps   int
 	// States are the star at the save, after a step at most every five minutes of the star's time, and at the arrival.
@@ -47,24 +47,31 @@ func (c *Client) TakeFastForward() (*FastForward, error) {
 			return
 		}
 		defer C.hslabs_free_fast_forward(kept)
-		var star, arrived C.int64_t
-		var seconds, steps, states C.int
-		C.hslabs_fast_forward_info(kept, &star, &arrived, &seconds, &steps, &states)
-		taken = FastForward{
-			Star: StarID(star), Arrived: time.UnixMilli(int64(arrived)).UTC(), Seconds: int(seconds), Steps: int(steps),
-		}
-		for i := range int(states) {
-			var secondsIn C.int
-			var view *C.hslabs_star_view
-			if C.hslabs_fast_forward_state(kept, C.int(i), &secondsIn, &view) != C.HSLABS_OK {
-				continue
-			}
-			taken.States = append(taken.States, FastForwardState{SecondsIn: int(secondsIn), Star: readStar(view)})
-			C.hslabs_free_star(view)
-		}
+		taken = fastForwardOf(kept)
 	})
 	if err := errorOf(result(r), "", ""); err != nil {
 		return nil, err
 	}
 	return &taken, nil
+}
+
+// fastForwardOf reads a fast-forward handle. It runs on the game's thread.
+func fastForwardOf(kept *C.hslabs_fast_forward) FastForward {
+	var star, arrived C.int64_t
+	var seconds, steps, states C.int
+	C.hslabs_fast_forward_info(kept, &star, &arrived, &seconds, &steps, &states)
+	read := FastForward{Star: StarID(star), Seconds: int(seconds), Steps: int(steps)}
+	if arrived != 0 {
+		read.Arrived = time.UnixMilli(int64(arrived)).UTC()
+	}
+	for i := range int(states) {
+		var secondsIn C.int
+		var view *C.hslabs_star_view
+		if C.hslabs_fast_forward_state(kept, C.int(i), &secondsIn, &view) != C.HSLABS_OK {
+			continue
+		}
+		read.States = append(read.States, FastForwardState{SecondsIn: int(secondsIn), Star: readStar(view)})
+		C.hslabs_free_star(view)
+	}
+	return read
 }

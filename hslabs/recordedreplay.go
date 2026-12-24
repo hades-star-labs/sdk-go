@@ -55,15 +55,21 @@ func (c *Client) readReplay(now bool) (*StarReplay, error) {
 			return
 		}
 		defer C.hslabs_free_replay(read)
-		var star C.int64_t
-		var clock C.double
-		C.hslabs_replay_info(read, &star, &clock)
-		replay.Star = StarID(star)
-		replay.Clock = time.Duration(float64(clock) * float64(time.Second))
-		replay.JSON = []byte(C.GoString(C.hslabs_replay_json(read)))
+		replay = replayOf(read)
 	})
 	if err := errorOf(result(r), "", ""); err != nil {
 		return nil, err
 	}
 	return &replay, nil
+}
+
+// replayOf reads a replay handle. It runs on the game's thread.
+func replayOf(read *C.hslabs_replay) StarReplay {
+	var star C.int64_t
+	var clock C.double
+	C.hslabs_replay_info(read, &star, &clock)
+	return StarReplay{
+		Star: StarID(star), Clock: time.Duration(float64(clock) * float64(time.Second)),
+		JSON: []byte(C.GoString(C.hslabs_replay_json(read))),
+	}
 }

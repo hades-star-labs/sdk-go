@@ -97,11 +97,25 @@ type RebuiltShip struct {
 // fast-forward included. It needs the runtime started (Start). It returns a *RefusedError for bytes that are not a
 // readable star data message.
 func LoadRebuiltStar(starData []byte) (*RebuiltStar, error) {
+	return loadRebuiltStar(starData, false)
+}
+
+// LoadRebuiltStarRecordingFastForward is LoadRebuiltStar, recording the fast-forward of the star's time away as the
+// load makes it, read for no player: FastForwardOnLoad gives it.
+func LoadRebuiltStarRecordingFastForward(starData []byte) (*RebuiltStar, error) {
+	return loadRebuiltStar(starData, true)
+}
+
+func loadRebuiltStar(starData []byte, recordFastForward bool) (*RebuiltStar, error) {
 	var star *C.hslabs_rebuilt_star
 	var r C.hslabs_result
 	run(func() {
 		data, size := cBytes(starData)
-		r = C.hslabs_load_rebuilt_star(data, size, &star)
+		if recordFastForward {
+			r = C.hslabs_load_rebuilt_star_recording_fast_forward(data, size, &star)
+		} else {
+			r = C.hslabs_load_rebuilt_star(data, size, &star)
+		}
 	})
 	switch r {
 	case C.HSLABS_OK:
@@ -333,4 +347,100 @@ func rebuiltShipOf(c *C.hslabs_rebuilt_ship) RebuiltShip {
 		Jumping: c.jumping != 0, DestroyedPendingJump: c.destroyed_pending_jump != 0, Drone: c.drone != 0,
 		DroneLifetimeTicks: int(c.drone_lifetime_ticks),
 	}
+}
+
+// FastForwardOnLoad is the fast-forward LoadRebuiltStarRecordingFastForward recorded; its Arrived is zero. It returns
+// ErrNotFound for a star loaded otherwise or with no time away.
+func (s *RebuiltStar) FastForwardOnLoad() (*FastForward, error) {
+	if s.c == nil {
+		return nil, ErrClosed
+	}
+	var kept FastForward
+	var r C.hslabs_result
+	run(func() {
+		var made *C.hslabs_fast_forward
+		r = C.hslabs_rebuilt_star_fast_forward(s.c, &made)
+		if r != C.HSLABS_OK {
+			return
+		}
+		defer C.hslabs_free_fast_forward(made)
+		kept = fastForwardOf(made)
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	return &kept, nil
+}
+
+// RecordReplay begins a replay of the star from its tick now, in the replay format of the game's C# capture tool, for
+// a rebuild that plays it: localPlayer is the recording account's player, and ourCorporation, when known, its
+// corporation, which marks each player as on its side or not in a star it has no ships in. A replay already begun is
+// dropped.
+func (s *RebuiltStar) RecordReplay(localPlayer PlayerID, ourCorporation *int64) {
+	if s.c == nil {
+		return
+	}
+	has, corporation := C.int(0), C.int64_t(0)
+	if ourCorporation != nil {
+		has, corporation = 1, C.int64_t(*ourCorporation)
+	}
+	run(func() { C.hslabs_rebuilt_star_record_replay(s.c, C.int64_t(localPlayer), has, corporation) })
+}
+
+// SampleReplay takes a frame of the star as it is for the replay begun, once a tick.
+func (s *RebuiltStar) SampleReplay() {
+	if s.c == nil {
+		return
+	}
+	run(func() { C.hslabs_rebuilt_star_sample_replay(s.c) })
+}
+
+// NoteReplayOrder marks in the replay begun an order the server confirmed, before the tick it is for runs: its class
+// (such as "LogicCommandActivateModule"), its player, the ship (-1 for none) and the module type ("" for none) it
+// names, and whether it ran.
+func (s *RebuiltStar) NoteReplayOrder(class string, player PlayerID, ship int, module string, ran bool) {
+	if s.c == nil {
+		return
+	}
+	run(func() {
+		cClass, cModule := C.CString(class), C.CString(module)
+		defer C.free(unsafe.Pointer(cClass))
+		defer C.free(unsafe.Pointer(cModule))
+		C.hslabs_rebuilt_star_note_replay_order(s.c, cClass, C.int64_t(player), C.int(ship), cModule, cbool(ran))
+	})
+}
+
+// NoteReplayLoss marks in the replay begun a ship gone, how ("destroyed", "jumped" or "expired"), with the player who
+// damaged it last (0 for none).
+func (s *RebuiltStar) NoteReplayLoss(ship int, lastDamagedBy PlayerID, how string) {
+	if s.c == nil {
+		return
+	}
+	run(func() {
+		cHow := C.CString(how)
+		defer C.free(unsafe.Pointer(cHow))
+		C.hslabs_rebuilt_star_note_replay_loss(s.c, C.int(ship), C.int64_t(lastDamagedBy), cHow)
+	})
+}
+
+// EndReplay ends the replay begun and gives it. It returns ErrNotFound when none was begun.
+func (s *RebuiltStar) EndReplay() (*StarReplay, error) {
+	if s.c == nil {
+		return nil, ErrClosed
+	}
+	var replay StarReplay
+	var r C.hslabs_result
+	run(func() {
+		var ended *C.hslabs_replay
+		r = C.hslabs_rebuilt_star_end_replay(s.c, &ended)
+		if r != C.HSLABS_OK {
+			return
+		}
+		defer C.hslabs_free_replay(ended)
+		replay = replayOf(ended)
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	return &replay, nil
 }

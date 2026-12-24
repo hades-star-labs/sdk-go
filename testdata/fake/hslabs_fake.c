@@ -792,6 +792,8 @@ struct hslabs_fast_forward {
     int freed;
 };
 static struct hslabs_fast_forward the_fast_forward;
+/* A rebuilt star's fast-forward: the client's, with no arrival. */
+static struct hslabs_fast_forward the_rebuilt_fast_forward;
 
 void hslabs_record_fast_forwards(hslabs_client *client, int on) {
     (void)client;
@@ -813,9 +815,8 @@ void hslabs_free_fast_forward(hslabs_fast_forward *fast_forward) { (void)fast_fo
 
 void hslabs_fast_forward_info(const hslabs_fast_forward *fast_forward, int64_t *star, int64_t *arrived_ms,
                               int *seconds, int *steps, int *states) {
-    (void)fast_forward;
     *star = 9501;
-    *arrived_ms = 1797760000123;
+    *arrived_ms = fast_forward == &the_rebuilt_fast_forward ? 0 : 1797760000123;
     *seconds = 3600;
     *steps = 9502;
     *states = 2;
@@ -1416,6 +1417,9 @@ hslabs_result hslabs_read_recorded_message(const uint8_t *bytes, int size, hslab
 struct hslabs_rebuilt_star {
     int64_t id;
     int subtick;
+    int recorded_fast_forward; /* loaded recording its fast-forward */
+    int replaying;             /* a replay begun: 1 + the frames sampled */
+    int replay_notes;          /* the orders and losses noted */
     int orders[16];
     int order_count;
     int due[16];
@@ -1428,6 +1432,65 @@ hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_re
     *star = calloc(1, sizeof **star);
     (*star)->id = bytes[1];
     (*star)->subtick = 10;
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_load_rebuilt_star_recording_fast_forward(const uint8_t *bytes, int size,
+                                                              hslabs_rebuilt_star **star) {
+    hslabs_result r = hslabs_load_rebuilt_star(bytes, size, star);
+    if (r == HSLABS_OK) (*star)->recorded_fast_forward = 1;
+    return r;
+}
+
+hslabs_result hslabs_rebuilt_star_fast_forward(const hslabs_rebuilt_star *star, hslabs_fast_forward **fast_forward) {
+    *fast_forward = NULL;
+    if (!star || !star->recorded_fast_forward) return HSLABS_NOT_FOUND;
+    *fast_forward = &the_rebuilt_fast_forward;
+    return HSLABS_OK;
+}
+
+void hslabs_rebuilt_star_record_replay(hslabs_rebuilt_star *star, int64_t local_player, int has_our_corporation,
+                                       int64_t our_corporation) {
+    record("rebuilt_star_record_replay");
+    arg(local_player);
+    arg(has_our_corporation);
+    arg(our_corporation);
+    star->replaying = 1;
+    star->replay_notes = 0;
+}
+
+void hslabs_rebuilt_star_sample_replay(hslabs_rebuilt_star *star) {
+    if (star->replaying) star->replaying++;
+}
+
+void hslabs_rebuilt_star_note_replay_order(hslabs_rebuilt_star *star, const char *class_name, int64_t player, int ship,
+                                           const char *module, int ran) {
+    record("rebuilt_star_note_replay_order");
+    snprintf(last.text, sizeof last.text, "%s %s", class_name ? class_name : "", module ? module : "");
+    arg(player);
+    arg(ship);
+    arg(ran);
+    if (star->replaying) star->replay_notes++;
+}
+
+void hslabs_rebuilt_star_note_replay_loss(hslabs_rebuilt_star *star, int ship, int64_t last_damaged_by,
+                                          const char *how) {
+    record("rebuilt_star_note_replay_loss");
+    arg(ship);
+    arg(last_damaged_by);
+    snprintf(last.text, sizeof last.text, "%s", how ? how : "");
+    if (star->replaying) star->replay_notes++;
+}
+
+/* The replay ended: the star, and as its clock the frames sampled plus the notes as tenths. */
+hslabs_result hslabs_rebuilt_star_end_replay(hslabs_rebuilt_star *star, hslabs_replay **replay) {
+    *replay = NULL;
+    if (!star->replaying) return HSLABS_NOT_FOUND;
+    *replay = malloc(sizeof **replay);
+    if (!*replay) return HSLABS_FAILED;
+    (*replay)->star = star->id;
+    (*replay)->clock = (star->replaying - 1) + star->replay_notes / 10.0;
+    star->replaying = 0;
     return HSLABS_OK;
 }
 

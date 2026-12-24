@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- A rebuilt star's fast-forward as its load makes it (`LoadRebuiltStarRecordingFastForward`, `FastForwardOnLoad`), and
+  its replay as a rebuild plays it (`RecordReplay`, `SampleReplay`, `NoteReplayOrder`, `NoteReplayLoss`, `EndReplay`).
 - Exporting a recorded star's or player's message as the game's C# capture tool does (`ExportRecordedMessage`).
 - One frame of the client's star as a replay, a forecast's copy included (`ReadReplayNow`).
 - A rebuilt star's players' corporations and the ships that leave it (`PlayerCorporation`, `RecordDepartures`,

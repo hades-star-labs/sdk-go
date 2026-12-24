@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // The package's own copying, against the stand-in library (make test-fake): each order's fields reach the C function
@@ -688,5 +689,57 @@ func TestARecordedExportGivesAStarsSaveDataAndEachDescription(t *testing.T) {
 	}
 	if _, err := ExportRecordedMessage([]byte{byte(RecordedOther), 1}); err == nil || errors.Is(err, ErrNotFound) {
 		t.Errorf("an unreadable message gave %v, want a failure", err)
+	}
+}
+
+func TestARebuiltStarGivesTheFastForwardItsLoadRecordedAndTheReplayItKept(t *testing.T) {
+	plain, err := LoadRebuiltStar([]byte{byte(RecordedStarData), 7})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plain.Close()
+	if _, err := plain.FastForwardOnLoad(); !errors.Is(err, ErrNotFound) {
+		t.Errorf("a star loaded plainly gave a fast-forward: %v", err)
+	}
+	if _, err := plain.EndReplay(); !errors.Is(err, ErrNotFound) {
+		t.Errorf("a star with no replay begun ended one: %v", err)
+	}
+	star, err := LoadRebuiltStarRecordingFastForward([]byte{byte(RecordedStarData), 7})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer star.Close()
+	ff, err := star.FastForwardOnLoad()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ff.Star != 9501 || !ff.Arrived.IsZero() || ff.Seconds != 3600 || ff.Steps != 9502 || len(ff.States) != 2 {
+		t.Errorf("the fast-forward = %+v, want star 9501, no arrival, 3600 s, 9502 steps, 2 states", ff)
+	}
+	corporation := int64(44)
+	star.RecordReplay(33, &corporation)
+	if got := fakeLast(); got.name != "rebuilt_star_record_replay" || !slices.Equal(got.args, []int64{33, 1, 44}) {
+		t.Errorf("RecordReplay called %+v", got)
+	}
+	star.SampleReplay()
+	star.SampleReplay()
+	star.NoteReplayOrder("LogicCommandActivateModule", 33, 5, "Barrier", true)
+	if got := fakeLast(); got.text != "LogicCommandActivateModule Barrier" || !slices.Equal(got.args, []int64{33, 5, 1}) {
+		t.Errorf("NoteReplayOrder called %+v", got)
+	}
+	star.NoteReplayLoss(6, 0, "jumped")
+	if got := fakeLast(); got.text != "jumped" || !slices.Equal(got.args, []int64{6, 0}) {
+		t.Errorf("NoteReplayLoss called %+v", got)
+	}
+	replay, err := star.EndReplay()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replay.Star != 7 || replay.Clock != 2200*time.Millisecond || string(replay.JSON) != `{"frames":[]}` {
+		t.Errorf("the replay = %+v, want star 7, 2 frames and 2 notes", replay)
+	}
+	star.RecordReplay(33, nil)
+	if got := fakeLast(); !slices.Equal(got.args, []int64{33, 0, 0}) {
+		t.Errorf("RecordReplay with no corporation called %+v", got)
 	}
 }
