@@ -271,6 +271,20 @@ hslabs_result hslabs_customize_star(hslabs_client *client, int appearance, int s
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_rush_quantum_star_reveal(hslabs_client *client, int hours, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("rush_quantum_star_reveal");
+    arg((long long)hours);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_refresh_quantum_star_ship(hslabs_client *client, int ship, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("refresh_quantum_star_ship");
+    arg((long long)ship);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
     (void)client;
     record("colonize_planet");

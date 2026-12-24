@@ -387,6 +387,26 @@ func (x CustomizeStar) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome)
 	return C.hslabs_customize_star(c, C.int(x.Appearance), send, o)
 }
 
+// RushQuantumStarReveal rushes the Quantum Star's dark reveal by Hours (1, 8 or 24), as its status page's rush buttons
+// do between flare-ups, for crystals.
+type RushQuantumStarReveal struct {
+	Hours int
+}
+
+func (x RushQuantumStarReveal) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_rush_quantum_star_reveal(c, C.int(x.Hours), send, o)
+}
+
+// RefreshQuantumStarShip refreshes a ship of the player's docked at their gate in the Quantum Star in a flare-up (its
+// hull and the modules used there), as its refresh button does, for the hydrogen a jump there costs.
+type RefreshQuantumStarShip struct {
+	Ship ObjectID
+}
+
+func (x RefreshQuantumStarShip) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_refresh_quantum_star_ship(c, C.int(x.Ship), send, o)
+}
+
 // ColonizePlanet colonises a planet in the player's own Yellow Star, as its colonise button does, for credits. A
 // ship of the player's must be docked at it.
 type ColonizePlanet struct {
