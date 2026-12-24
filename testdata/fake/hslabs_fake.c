@@ -256,6 +256,21 @@ hslabs_result hslabs_build_ship(hslabs_client *client, const char *type, int des
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_customize_planet(hslabs_client *client, int planet, int appearance, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("customize_planet");
+    arg((long long)planet);
+    arg((long long)appearance);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_customize_star(hslabs_client *client, int appearance, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("customize_star");
+    arg((long long)appearance);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
     (void)client;
     record("colonize_planet");

@@ -366,6 +366,27 @@ func (x BuildShip) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.h
 	return C.hslabs_build_ship(c, cs, C.int(x.Design), send, o)
 }
 
+// CustomizePlanet gives a planet of the player's the look Appearance (an index into its type's looks), as the
+// customise screen's apply button does, for the crystals the game asks (none for a look unlocked).
+type CustomizePlanet struct {
+	Planet     ObjectID
+	Appearance int
+}
+
+func (x CustomizePlanet) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_customize_planet(c, C.int(x.Planet), C.int(x.Appearance), send, o)
+}
+
+// CustomizeStar gives the player's star the look Appearance (an index into the Yellow Star's looks), as the customise
+// screen's apply button does; its own look again is free and puts it back from a Platinum look.
+type CustomizeStar struct {
+	Appearance int
+}
+
+func (x CustomizeStar) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_customize_star(c, C.int(x.Appearance), send, o)
+}
+
 // ColonizePlanet colonises a planet in the player's own Yellow Star, as its colonise button does, for credits. A
 // ship of the player's must be docked at it.
 type ColonizePlanet struct {
