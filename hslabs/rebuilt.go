@@ -256,6 +256,76 @@ func (s *RebuiltStar) Read() (*Star, error) {
 	return star, nil
 }
 
+// PlayerCorporation is a player's corporation as the star knows it, 0 for none. It returns ErrNotFound for a player
+// the star does not list.
+func (s *RebuiltStar) PlayerCorporation(player PlayerID) (int64, error) {
+	var corporation C.int64_t
+	var r C.hslabs_result
+	run(func() { r = C.hslabs_rebuilt_star_player_corporation(s.c, C.int64_t(player), &corporation) })
+	if err := errorOf(result(r), "", ""); err != nil {
+		return 0, err
+	}
+	return int64(corporation), nil
+}
+
+// RecordDepartures records the ships that leave the star while on; TakeDepartures gives them.
+func (s *RebuiltStar) RecordDepartures(on bool) {
+	run(func() { C.hslabs_rebuilt_star_record_departures(s.c, cbool(on)) })
+}
+
+// TakeDepartures gives the ships that left the star since the last take while recorded, in the order they left.
+func (s *RebuiltStar) TakeDepartures() ([]Departure, error) {
+	var taken []Departure
+	var r C.hslabs_result
+	run(func() {
+		var batch [fightBatch]C.hslabs_departure
+		for {
+			var count C.int
+			r = C.hslabs_rebuilt_star_take_departures(s.c, &batch[0], fightBatch, &count)
+			if r != C.HSLABS_OK {
+				return
+			}
+			for i := range int(count) {
+				taken = append(taken, departureOf(&batch[i]))
+			}
+			if int(count) < fightBatch {
+				return
+			}
+		}
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return taken, err
+	}
+	return taken, nil
+}
+
+// ReadHeldOrders reads the orders a recorded held orders message holds, as the answer to AskForHeldOrders gives
+// them. It returns a *RefusedError for bytes that are not a readable held orders message.
+func ReadHeldOrders(heldOrders []byte) ([]HeldOrder, error) {
+	if len(heldOrders) == 0 {
+		return nil, &RefusedError{Reason: "not a readable held orders message"}
+	}
+	bytes := C.CBytes(heldOrders)
+	defer C.free(bytes)
+	var orders []C.hslabs_held_order
+	var count C.int
+	var r C.hslabs_result
+	run(func() {
+		r = C.hslabs_read_recorded_held_orders((*C.uint8_t)(bytes), C.int(len(heldOrders)), nil, 0, &count)
+		if r != C.HSLABS_OK || count == 0 {
+			return
+		}
+		orders = make([]C.hslabs_held_order, int(count))
+		r = C.hslabs_read_recorded_held_orders((*C.uint8_t)(bytes), C.int(len(heldOrders)), &orders[0], count,
+			&count)
+		orders = orders[:min(int(count), len(orders))]
+	})
+	if err := errorOf(result(r), "not a readable held orders message", ""); err != nil {
+		return nil, err
+	}
+	return heldOrdersOf(orders), nil
+}
+
 func rebuiltShipOf(c *C.hslabs_rebuilt_ship) RebuiltShip {
 	return RebuiltShip{
 		ID: ObjectID(c.id), Owner: PlayerID(c.owner), Type: C.GoString(&c._type[0]), Level: int(c.level),

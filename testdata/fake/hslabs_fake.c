@@ -1461,6 +1461,57 @@ void hslabs_rebuilt_star_player_name(const hslabs_rebuilt_star *star, int64_t pl
     snprintf(name, capacity, "player %lld", (long long)player);
 }
 
+hslabs_result hslabs_rebuilt_star_player_corporation(const hslabs_rebuilt_star *star, int64_t player,
+                                                    int64_t *corporation) {
+    *corporation = 0;
+    if (!star) return HSLABS_FAILED;
+    if (player == 0) return HSLABS_NOT_FOUND;
+    *corporation = player + 100;
+    return HSLABS_OK;
+}
+
+/* Departures: while recorded, one waits to be taken. */
+static int rebuilt_departure_waiting;
+
+void hslabs_rebuilt_star_record_departures(hslabs_rebuilt_star *star, int on) {
+    (void)star;
+    record("rebuilt_star_record_departures");
+    arg(on);
+    rebuilt_departure_waiting = on;
+}
+
+hslabs_result hslabs_rebuilt_star_take_departures(hslabs_rebuilt_star *star, hslabs_departure *departures,
+                                                  int capacity, int *count) {
+    *count = 0;
+    if (!star) return HSLABS_FAILED;
+    if (rebuilt_departure_waiting && capacity > 0) {
+        memset(&departures[0], 0, sizeof departures[0]);
+        departures[0].ship = 9601;
+        departures[0].owner = 9602;
+        snprintf(departures[0].type, sizeof departures[0].type, "%s", "Battleship");
+        departures[0].level = 5;
+        departures[0].how = HSLABS_LEFT_JUMPED_AWAY;
+        *count = 1;
+        rebuilt_departure_waiting = 0;
+    }
+    return HSLABS_OK;
+}
+
+hslabs_result hslabs_read_recorded_held_orders(const uint8_t *bytes, int size, hslabs_held_order *orders,
+                                               int capacity, int *count) {
+    *count = 0;
+    if (!bytes || size < 2 || bytes[0] != HSLABS_RECORDED_HELD_ORDERS) return HSLABS_REFUSED;
+    *count = 1;
+    if (orders && capacity > 0) {
+        memset(&orders[0], 0, sizeof orders[0]);
+        orders[0].subtick = 9701;
+        orders[0].player = 9702;
+        snprintf(orders[0].command, sizeof orders[0].command, "%s", "SetStaticObjectWaypoint");
+        orders[0].target = 9703;
+    }
+    return HSLABS_OK;
+}
+
 hslabs_result hslabs_rebuilt_star_read(const hslabs_rebuilt_star *star, hslabs_star_view **view) {
     *view = star ? &the_star : NULL;
     return star ? HSLABS_OK : HSLABS_FAILED;

@@ -628,3 +628,40 @@ func TestReplayPassesTheMessagesBytes(t *testing.T) {
 		t.Errorf("replay_message got %+v, want no bytes", got)
 	}
 }
+
+func TestARebuiltStarGivesCorporationsDeparturesAndRecordedHeldOrders(t *testing.T) {
+	star, err := LoadRebuiltStar([]byte{byte(RecordedStarData), 9})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer star.Close()
+	if corporation, err := star.PlayerCorporation(77); err != nil || corporation != 177 {
+		t.Errorf("PlayerCorporation(77) = %d, %v; want 177", corporation, err)
+	}
+	if _, err := star.PlayerCorporation(0); !errors.Is(err, ErrNotFound) {
+		t.Errorf("PlayerCorporation(0) gave %v, want ErrNotFound", err)
+	}
+	if left, err := star.TakeDepartures(); err != nil || len(left) != 0 {
+		t.Errorf("TakeDepartures() before recording = %+v, %v", left, err)
+	}
+	star.RecordDepartures(true)
+	want := []Departure{{Ship: 9601, Owner: 9602, Type: "Battleship", Level: 5, How: LeftJumpedAway}}
+	if left, err := star.TakeDepartures(); err != nil || !reflect.DeepEqual(left, want) {
+		t.Errorf("TakeDepartures() = %+v, %v; want %+v", left, err, want)
+	}
+	star.RecordDepartures(false)
+	held, err := ReadHeldOrders([]byte{byte(RecordedHeldOrders), 9})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(held, []HeldOrder{{
+		Subtick: 9701, Player: 9702, Command: "SetStaticObjectWaypoint", Target: 9703,
+	}}) {
+		t.Errorf("ReadHeldOrders = %+v", held)
+	}
+	for _, bytes := range [][]byte{nil, {byte(RecordedOther), 9}} {
+		if _, err := ReadHeldOrders(bytes); !errors.As(err, new(*RefusedError)) {
+			t.Errorf("ReadHeldOrders(%v) gave %v, want a refusal", bytes, err)
+		}
+	}
+}

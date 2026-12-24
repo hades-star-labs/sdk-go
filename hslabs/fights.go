@@ -87,6 +87,10 @@ func (c *Client) HeldOrders() ([]HeldOrder, int, error) {
 	if err := errorOf(result(r), "", ""); err != nil {
 		return nil, 0, err
 	}
+	return heldOrdersOf(orders), int(answers), nil
+}
+
+func heldOrdersOf(orders []C.hslabs_held_order) []HeldOrder {
 	held := make([]HeldOrder, 0, len(orders))
 	for i := range orders {
 		o := &orders[i]
@@ -95,7 +99,7 @@ func (c *Client) HeldOrders() ([]HeldOrder, int, error) {
 			Target: ObjectID(o.target),
 		})
 	}
-	return held, int(answers), nil
+	return held
 }
 
 // MemberLevels gives each corporation member's Red Star level (1 plus their highest Red Star) the answers to
@@ -268,11 +272,7 @@ func (c *Client) TakeDepartures() ([]Departure, error) {
 				return
 			}
 			for i := range int(count) {
-				d := &batch[i]
-				taken = append(taken, Departure{
-					Ship: ObjectID(d.ship), Owner: PlayerID(d.owner), Type: C.GoString(&d._type[0]), Level: int(d.level),
-					Drone: d.drone != 0, LastDamager: PlayerID(d.last_damager), How: DepartureKind(d.how),
-				})
+				taken = append(taken, departureOf(&batch[i]))
 			}
 			if int(count) < fightBatch {
 				return
@@ -326,4 +326,11 @@ func (c *Client) PlayerCorporation(player PlayerID) (int64, error) {
 		return 0, err
 	}
 	return int64(corporation), nil
+}
+
+func departureOf(d *C.hslabs_departure) Departure {
+	return Departure{
+		Ship: ObjectID(d.ship), Owner: PlayerID(d.owner), Type: C.GoString(&d._type[0]), Level: int(d.level),
+		Drone: d.drone != 0, LastDamager: PlayerID(d.last_damager), How: DepartureKind(d.how),
+	}
 }

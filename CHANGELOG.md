@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- A rebuilt star's players' corporations and the ships that leave it (`PlayerCorporation`, `RecordDepartures`,
+  `TakeDepartures`), and reading a recorded answer of held orders (`ReadHeldOrders`).
 - The fast-forward the client makes of its player's own star on arriving, step by step (`RecordFastForwards`,
   `TakeFastForward`).
 - `AskForStarStatus`, `AskForHeldOrders` and `AskForMembers`, with `Client.WhiteStars`, `HeldOrders` and `MemberLevels`
