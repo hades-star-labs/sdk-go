@@ -665,3 +665,28 @@ func TestARebuiltStarGivesCorporationsDeparturesAndRecordedHeldOrders(t *testing
 		}
 	}
 }
+
+func TestARecordedExportGivesAStarsSaveDataAndEachDescription(t *testing.T) {
+	star, err := ExportRecordedMessage([]byte{byte(RecordedStarData), 9})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !star.Star || !reflect.DeepEqual(star.SaveData, []byte{7, 8, 9}) || string(star.JSON) != "{\n  \"star\": 1\n}" {
+		t.Errorf("the star's export = %+v", star)
+	}
+	player, err := ExportRecordedMessage([]byte{byte(RecordedPlayerUpdate), 9})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if player.Star || player.SaveData != nil || string(player.JSON) != "{\n  \"player\": 1\n}" {
+		t.Errorf("the player's export = %+v", player)
+	}
+	for _, other := range [][]byte{nil, {byte(RecordedScheduledOrders), 9}} {
+		if _, err := ExportRecordedMessage(other); !errors.Is(err, ErrNotFound) {
+			t.Errorf("exporting %v gave %v, want ErrNotFound", other, err)
+		}
+	}
+	if _, err := ExportRecordedMessage([]byte{byte(RecordedOther), 1}); err == nil || errors.Is(err, ErrNotFound) {
+		t.Errorf("an unreadable message gave %v, want a failure", err)
+	}
+}

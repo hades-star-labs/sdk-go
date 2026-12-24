@@ -1363,6 +1363,38 @@ hslabs_result hslabs_quote_building(hslabs_client *client, const char *type, hsl
  * holds one Battleship; each scheduled orders message's bytes after the second are ticks, the order at tick 12 one the
  * star does not take. */
 
+/* Exports: a star's message exports three bytes of save data, a player's none; others are not found. */
+struct hslabs_recorded_export {
+    int star;
+};
+static const uint8_t fake_save_data[3] = {7, 8, 9};
+
+hslabs_result hslabs_export_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_export **exported) {
+    *exported = NULL;
+    if (!bytes || size < 2) return HSLABS_NOT_FOUND;
+    if (bytes[0] == HSLABS_RECORDED_OTHER && bytes[1] == 1) return HSLABS_FAILED;
+    if (bytes[0] != HSLABS_RECORDED_STAR_DATA && bytes[0] != HSLABS_RECORDED_PLAYER_UPDATE) return HSLABS_NOT_FOUND;
+    *exported = malloc(sizeof **exported);
+    if (!*exported) return HSLABS_FAILED;
+    (*exported)->star = bytes[0] == HSLABS_RECORDED_STAR_DATA;
+    return HSLABS_OK;
+}
+
+void hslabs_free_recorded_export(hslabs_recorded_export *exported) { free(exported); }
+
+void hslabs_recorded_export_info(const hslabs_recorded_export *exported, int *star, int *save_data_size) {
+    *star = exported->star;
+    *save_data_size = exported->star ? 3 : 0;
+}
+
+const uint8_t *hslabs_recorded_export_save_data(const hslabs_recorded_export *exported) {
+    return exported->star ? fake_save_data : NULL;
+}
+
+const char *hslabs_recorded_export_json(const hslabs_recorded_export *exported) {
+    return exported->star ? "{\n  \"star\": 1\n}" : "{\n  \"player\": 1\n}";
+}
+
 hslabs_result hslabs_read_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_message *out) {
     if (!out) return HSLABS_FAILED;
     memset(out, 0, sizeof *out);
