@@ -429,6 +429,17 @@ func (ActivateStarHarvester) call(c *C.hslabs_client, send C.int, o *C.hslabs_ou
 	return C.hslabs_activate_star_harvester(c, send, o)
 }
 
+// SetProjectileWaypoint sends the rocket fired by the player's Ship on to the object To, as the rocket's add-waypoint
+// button and the place picked do; free. Only a Delta Rocket takes a waypoint, once.
+type SetProjectileWaypoint struct {
+	Ship ObjectID
+	To   ObjectID
+}
+
+func (x SetProjectileWaypoint) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_set_projectile_waypoint(c, C.int(x.Ship), C.int(x.To), send, o)
+}
+
 // ArtifactPermission is a diplomacy permission of the player's star.
 type ArtifactPermission int
 

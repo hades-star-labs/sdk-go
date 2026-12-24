@@ -300,6 +300,14 @@ hslabs_result hslabs_activate_star_harvester(hslabs_client *client, int send, hs
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_set_projectile_waypoint(hslabs_client *client, int ship, int to, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("set_projectile_waypoint");
+    arg((long long)ship);
+    arg((long long)to);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_set_artifact_permission(hslabs_client *client, int64_t contact, hslabs_artifact_permission permission,
                                              int allow, int send, hslabs_outcome *outcome) {
     (void)client;

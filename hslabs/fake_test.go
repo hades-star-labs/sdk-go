@@ -102,6 +102,7 @@ func TestEachOrderPassesItsFieldsInTheCAPIsOrder(t *testing.T) {
 		{RefreshQuantumStarShip{Ship: 97}, "refresh_quantum_star_ship", []int64{97}, ""},
 		{ActivateShipmentRelay{Sector: Hex{Q: 2, R: -1}, Level: RelayOwnLevel}, "activate_shipment_relay", []int64{2, -1, -1}, ""},
 		{ActivateStarHarvester{}, "activate_star_harvester", nil, ""},
+		{SetProjectileWaypoint{Ship: 4, To: 7}, "set_projectile_waypoint", []int64{4, 7}, ""},
 		{SetArtifactPermission{Contact: 9, Permission: PermissionDropOff, Allow: true}, "set_artifact_permission", []int64{9, 1, 1}, ""},
 		{UpgradePlanet{Planet: 93}, "upgrade_planet", []int64{93}, ""},
 		{FinishPlanetUpgradeNow{Planet: 94}, "finish_planet_upgrade_now", []int64{94}, ""},

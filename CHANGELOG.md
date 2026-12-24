@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `SetProjectileWaypoint`, a Delta Rocket's add-waypoint button.
 - `ActivateStarHarvester` and `SetArtifactPermission`, the Star Harvester's button and the diplomacy panel's
   artifact switches.
 - The corporation flagship's moves, route orders and modules, through `Move`, the route orders and
