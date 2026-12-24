@@ -267,6 +267,35 @@ func (c *Client) CheckBuildingPlace(typ string, at Point) error {
 	return err
 }
 
+// ColonizePlanet colonises a planet in the player's own Yellow Star, as its colonise button does, for credits. A
+// ship of the player's must be docked at it.
+type ColonizePlanet struct {
+	Planet ObjectID
+}
+
+func (x ColonizePlanet) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_colonize_planet(c, C.int(x.Planet), send, o)
+}
+
+// UpgradePlanet upgrades a planet of the player's a level, as its upgrade button does, for credits.
+type UpgradePlanet struct {
+	Planet ObjectID
+}
+
+func (x UpgradePlanet) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_upgrade_planet(c, C.int(x.Planet), send, o)
+}
+
+// FinishPlanetUpgradeNow finishes the colonising or upgrade of a planet of the player's at once, as its finish now
+// button does, for crystals.
+type FinishPlanetUpgradeNow struct {
+	Planet ObjectID
+}
+
+func (x FinishPlanetUpgradeNow) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_finish_planet_upgrade_now(c, C.int(x.Planet), send, o)
+}
+
 // FinishConstructionNow finishes the construction or upgrade of a building of the player's at once, for crystals.
 type FinishConstructionNow struct {
 	Building ObjectID

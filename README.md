@@ -59,7 +59,8 @@ The SDK's stable C API (`hslabs.h`), whole:
   shipments, stored artifacts, warp lanes, research slots and construction; its sectors; and the player's saved
   designs. Ids are typed (`ObjectID`, `StarID`, `PlayerID`, `ShipmentID`), and `None` is no object.
 - **Routes, the map and prices**: `Counter`, `MovePath`, `Leg`, `SectorAt`, `DroneSectors`, `DesignHold`,
-  `Designs` (the designs a ship's refit offers), `QuoteBuilding`, `CrystalsForSeconds` (with a client, or the
+  `Designs` (the designs a ship's refit offers), `CheckBuildingPlace` (whether the game takes a place for a new
+  building), `QuoteBuilding`, `CrystalsForSeconds` (with a client, or the
   package's own once a client has loaded the tables), `QuantumStarJumpCost`, `ReadTables` and `TablesChecksum`.
 - **Forecasts**: `Client.Forecast` gives a client on a copy of the star, played on by the star's own logic; its
   orders and views work on the copy, and its orders never reach the server. `Tick` plays it on, with a step after

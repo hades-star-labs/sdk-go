@@ -196,6 +196,27 @@ hslabs_result hslabs_move_building(hslabs_client *client, int building, int x, i
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("colonize_planet");
+    arg((long long)planet);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_upgrade_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("upgrade_planet");
+    arg((long long)planet);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_finish_planet_upgrade_now(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("finish_planet_upgrade_now");
+    arg((long long)planet);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_check_building_place(hslabs_client *client, const char *type, int x, int y, hslabs_outcome *outcome) {
     (void)client;
     record("check_building_place");

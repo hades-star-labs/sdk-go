@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- A planet's orders: colonise, upgrade, and finish its colonising or upgrade at once (`ColonizePlanet`,
+  `UpgradePlanet`, `FinishPlanetUpgradeNow`).
 - Moving a building (`MoveBuilding`) and checking whether the game takes a place for a new building, apart from the
   build list's limits (`Client.CheckBuildingPlace`).
 - Examples that forecast a scan, keep a session's messages, rebuild a kept session offline against the client's

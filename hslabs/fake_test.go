@@ -86,6 +86,9 @@ func TestEachOrderPassesItsFieldsInTheCAPIsOrder(t *testing.T) {
 		{BuyBuilding{Type: "ShortRangeScanner", At: Point{81, 82}}, "buy_building", []int64{81, 82, 0, 0, 0}, "ShortRangeScanner"},
 		{BuyBuildingPair{Type: "WarpLaneHub", At: Point{83, 84}, Second: Point{85, 86}}, "buy_building", []int64{83, 84, 1, 85, 86}, "WarpLaneHub"},
 		{MoveBuilding{Building: 87, To: Point{88, 89}}, "move_building", []int64{87, 88, 89}, ""},
+		{ColonizePlanet{Planet: 92}, "colonize_planet", []int64{92}, ""},
+		{UpgradePlanet{Planet: 93}, "upgrade_planet", []int64{93}, ""},
+		{FinishPlanetUpgradeNow{Planet: 94}, "finish_planet_upgrade_now", []int64{94}, ""},
 	} {
 		for _, send := range []bool{false, true} {
 			var err error
