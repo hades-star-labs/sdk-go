@@ -87,6 +87,10 @@ func TestEachOrderPassesItsFieldsInTheCAPIsOrder(t *testing.T) {
 		{BuyBuildingPair{Type: "WarpLaneHub", At: Point{83, 84}, Second: Point{85, 86}}, "buy_building", []int64{83, 84, 1, 85, 86}, "WarpLaneHub"},
 		{MoveBuilding{Building: 87, To: Point{88, 89}}, "move_building", []int64{87, 88, 89}, ""},
 		{ColonizePlanet{Planet: 92}, "colonize_planet", []int64{92}, ""},
+		{RenameShip{Ship: 95, Name: "Pathfinder"}, "rename_ship", []int64{95}, "Pathfinder"},
+		{RenameObject{Object: 96, Name: "New Haven"}, "rename_object", []int64{96}, "New Haven"},
+		{DisbandShip{Ship: 97}, "disband_ship", []int64{97}, ""},
+		{SetModuleAutoActivate{Ship: 98, Slot: 2, On: true}, "set_module_auto_activate", []int64{98, 2, 1}, ""},
 		{UpgradePlanet{Planet: 93}, "upgrade_planet", []int64{93}, ""},
 		{FinishPlanetUpgradeNow{Planet: 94}, "finish_planet_upgrade_now", []int64{94}, ""},
 	} {

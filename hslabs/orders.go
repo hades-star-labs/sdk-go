@@ -267,6 +267,51 @@ func (c *Client) CheckBuildingPlace(typ string, at Point) error {
 	return err
 }
 
+// RenameShip renames a ship of the player's, as its info dialog's rename does.
+type RenameShip struct {
+	Ship ObjectID
+	Name string
+}
+
+func (x RenameShip) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	cn := C.CString(x.Name)
+	defer C.free(unsafe.Pointer(cn))
+	return C.hslabs_rename_ship(c, C.int(x.Ship), cn, send, o)
+}
+
+// RenameObject renames a planet or building of the player's, as its info dialog's rename does.
+type RenameObject struct {
+	Object ObjectID
+	Name   string
+}
+
+func (x RenameObject) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	cn := C.CString(x.Name)
+	defer C.free(unsafe.Pointer(cn))
+	return C.hslabs_rename_object(c, C.int(x.Object), cn, send, o)
+}
+
+// DisbandShip disbands a ship of the player's, as its info dialog's abandon button does: the ship is gone.
+type DisbandShip struct {
+	Ship ObjectID
+}
+
+func (x DisbandShip) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_disband_ship(c, C.int(x.Ship), send, o)
+}
+
+// SetModuleAutoActivate switches the auto-activation of the module in a slot of a ship of the player's on or off, as
+// the ship's info dialog's checkbox does; the dialog offers it for Stealth and Vengeance.
+type SetModuleAutoActivate struct {
+	Ship ObjectID
+	Slot int
+	On   bool
+}
+
+func (x SetModuleAutoActivate) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_set_module_auto_activate(c, C.int(x.Ship), C.int(x.Slot), cbool(x.On), send, o)
+}
+
 // ColonizePlanet colonises a planet in the player's own Yellow Star, as its colonise button does, for credits. A
 // ship of the player's must be docked at it.
 type ColonizePlanet struct {

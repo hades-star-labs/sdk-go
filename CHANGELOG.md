@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- Renaming a ship, a planet or a building, disbanding a ship, and switching a module's auto-activation
+  (`RenameShip`, `RenameObject`, `DisbandShip`, `SetModuleAutoActivate`).
 - A planet's orders: colonise, upgrade, and finish its colonising or upgrade at once (`ColonizePlanet`,
   `UpgradePlanet`, `FinishPlanetUpgradeNow`).
 - Moving a building (`MoveBuilding`) and checking whether the game takes a place for a new building, apart from the

@@ -196,6 +196,38 @@ hslabs_result hslabs_move_building(hslabs_client *client, int building, int x, i
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_rename_ship(hslabs_client *client, int ship, const char *name, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("rename_ship");
+    snprintf(last.text, sizeof last.text, "%s", name ? name : "");
+    arg((long long)ship);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_rename_object(hslabs_client *client, int object, const char *name, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("rename_object");
+    snprintf(last.text, sizeof last.text, "%s", name ? name : "");
+    arg((long long)object);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_disband_ship(hslabs_client *client, int ship, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("disband_ship");
+    arg((long long)ship);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_set_module_auto_activate(hslabs_client *client, int ship, int slot, int on, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("set_module_auto_activate");
+    arg((long long)ship);
+    arg((long long)slot);
+    arg((long long)on);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
     (void)client;
     record("colonize_planet");
