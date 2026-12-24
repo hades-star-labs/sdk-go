@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `ActivateStarHarvester` and `SetArtifactPermission`, the Star Harvester's button and the diplomacy panel's
+  artifact switches.
 - The corporation flagship's moves, route orders and modules, through `Move`, the route orders and
   `ActivateModule`, for its corporation's leader or a co-leader.
 - `ActivateShipmentRelay`: the Shipment Relay's teleport of a sector's shipments, at a bonus level.

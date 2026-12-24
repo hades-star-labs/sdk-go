@@ -422,6 +422,35 @@ func (x ActivateShipmentRelay) call(c *C.hslabs_client, send C.int, o *C.hslabs_
 	return C.hslabs_activate_shipment_relay(c, C.int(x.Sector.Q), C.int(x.Sector.R), C.int(x.Level), send, o)
 }
 
+// ActivateStarHarvester starts the player's Star Harvester, as its button does; free.
+type ActivateStarHarvester struct{}
+
+func (ActivateStarHarvester) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_activate_star_harvester(c, send, o)
+}
+
+// ArtifactPermission is a diplomacy permission of the player's star.
+type ArtifactPermission int
+
+// The diplomacy panel's switches.
+const (
+	PermissionPickUp  ArtifactPermission = iota // other players picking up artifacts in the star
+	PermissionDropOff                           // other players dropping artifacts off in it
+)
+
+// SetArtifactPermission switches a diplomacy permission of the player's star to Allow, as a switch in the diplomacy
+// panel of Contact, a player the player has relations with, does; free.
+type SetArtifactPermission struct {
+	Contact    PlayerID
+	Permission ArtifactPermission
+	Allow      bool
+}
+
+func (x SetArtifactPermission) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_set_artifact_permission(c, C.int64_t(x.Contact), C.hslabs_artifact_permission(x.Permission),
+		cbool(x.Allow), send, o)
+}
+
 // ColonizePlanet colonises a planet in the player's own Yellow Star, as its colonise button does, for credits. A
 // ship of the player's must be docked at it.
 type ColonizePlanet struct {

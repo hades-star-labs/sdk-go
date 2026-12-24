@@ -294,6 +294,22 @@ hslabs_result hslabs_activate_shipment_relay(hslabs_client *client, int q, int r
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_activate_star_harvester(hslabs_client *client, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("activate_star_harvester");
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_set_artifact_permission(hslabs_client *client, int64_t contact, hslabs_artifact_permission permission,
+                                             int allow, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("set_artifact_permission");
+    arg((long long)contact);
+    arg((long long)permission);
+    arg((long long)allow);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
     (void)client;
     record("colonize_planet");
