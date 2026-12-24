@@ -25,7 +25,7 @@ type fakeCall struct {
 func fakeLast() fakeCall {
 	c := C.hslabs_fake_last()
 	call := fakeCall{name: C.GoString(&c.name[0]), text: C.GoString(&c.text[0]), send: c.send != 0}
-	for i := 0; i < int(c.count); i++ {
+	for i := range int(c.count) {
 		call.args = append(call.args, int64(c.args[i]))
 	}
 	return call

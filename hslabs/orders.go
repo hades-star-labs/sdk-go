@@ -243,6 +243,30 @@ func (x UpgradeBuilding) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcom
 	return C.hslabs_upgrade_building(c, C.int(x.Building), send, o)
 }
 
+// MoveBuilding moves a building of the player's to a place in the star, as its move button and the place picked do,
+// for hydrogen.
+type MoveBuilding struct {
+	Building ObjectID
+	To       Point
+}
+
+func (x MoveBuilding) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_move_building(c, C.int(x.Building), C.int(x.To.X), C.int(x.To.Y), send, o)
+}
+
+// CheckBuildingPlace tells whether the game takes a place for a new building of the data type (such as
+// "WarpLaneHub"), as the placement checks each place picked. It checks the place only, not the build list's limits
+// that BuyBuilding also checks, and sends nothing; on a forecast it checks the forecast's star. It returns nil when
+// the game takes the place, and a *RefusedError with the game's reason when not.
+func (c *Client) CheckBuildingPlace(typ string, at Point) error {
+	ct := C.CString(typ)
+	defer C.free(unsafe.Pointer(ct))
+	_, err := c.call(func(o *C.hslabs_outcome) C.hslabs_result {
+		return C.hslabs_check_building_place(c.c, ct, C.int(at.X), C.int(at.Y), o)
+	})
+	return err
+}
+
 // FinishConstructionNow finishes the construction or upgrade of a building of the player's at once, for crystals.
 type FinishConstructionNow struct {
 	Building ObjectID

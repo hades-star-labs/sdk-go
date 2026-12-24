@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- Moving a building (`MoveBuilding`) and checking whether the game takes a place for a new building, apart from the
+  build list's limits (`Client.CheckBuildingPlace`).
 - Examples that forecast a scan, keep a session's messages, rebuild a kept session offline against the client's
   checksums and export a kept star or player message, and shorter examples in the package's documentation.
 - A rebuilt star's fast-forward as its load makes it (`LoadRebuiltStarRecordingFastForward`, `FastForwardOnLoad`), and
@@ -64,6 +66,7 @@ All notable changes to this project are documented in this file. The format foll
 - A test that the game's runtime and Go share a process, and an example that prints your star.
 
 ### Changed
+- The linter checks more of Effective Go and Google's Go style guide: naming, doc comments, error names, method order.
 - `Miner.MiningSector` is a `*Hex`, nil when the game names no sector for a Miner at work.
 
 ### Fixed

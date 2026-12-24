@@ -187,6 +187,24 @@ hslabs_result hslabs_buy_building(hslabs_client *client, const char *type, int x
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_move_building(hslabs_client *client, int building, int x, int y, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("move_building");
+    arg((long long)building);
+    arg((long long)x);
+    arg((long long)y);
+    return answer(send, outcome);
+}
+
+hslabs_result hslabs_check_building_place(hslabs_client *client, const char *type, int x, int y, hslabs_outcome *outcome) {
+    (void)client;
+    record("check_building_place");
+    snprintf(last.text, sizeof last.text, "%s", type ? type : "");
+    arg((long long)x);
+    arg((long long)y);
+    return answer(0, outcome);
+}
+
 hslabs_result hslabs_unlink_warp_lane(hslabs_client *client, int hub, int send, hslabs_outcome *outcome) {
     (void)client;
     record("unlink_warp_lane");

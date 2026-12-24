@@ -16,7 +16,7 @@ var (
 	work       chan func()
 	threadOnce sync.Once
 	startOnce  sync.Once
-	startErr   error
+	errStart   error
 	// gameThread is the game thread's id. Its goroutine is locked to it and no other goroutine runs there, so a call
 	// made on it is the game goroutine's own: from inside a piece of work, or a callback the SDK makes during one.
 	gameThread atomic.Int64

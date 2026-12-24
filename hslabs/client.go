@@ -23,11 +23,11 @@ func Start(library string) error {
 		var buf [512]C.char
 		run(func() {
 			if C.hslabs_start(cl, &buf[0], C.int(len(buf))) != 0 {
-				startErr = errors.New("hslabs: " + C.GoString(&buf[0]))
+				errStart = errors.New("hslabs: " + C.GoString(&buf[0]))
 			}
 		})
 	})
-	return startErr
+	return errStart
 }
 
 // Client is the game's client: a connection and its login. One is open at a time.

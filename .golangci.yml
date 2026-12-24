@@ -4,18 +4,73 @@ run:
   build-tags: [hslabsfake]
 linters:
   default: standard
+  # Rules toward Effective Go and Google's Go style guide.
   enable:
+    - copyloopvar
+    - dupword
+    - errname
+    - funcorder
     - errorlint
+    - gocritic
+    - godot
     - gosec
+    - intrange
     - misspell
+    - nakedret
+    - nilerr
+    - nolintlint
+    - perfsprint
+    - predeclared
     - revive
     - unconvert
     - unparam
+    - usestdlibvars
+    - wastedassign
+  settings:
+    gocritic:
+      disabled-checks:
+        # cgo expands each C call into comparisons of a value with itself.
+        - dupSubExpr
+    staticcheck:
+      checks: ["all"]
+    revive:
+      rules:
+        - name: bare-return
+        - name: blank-imports
+        - name: confusing-naming
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: early-return
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+        - name: get-return
+        - name: import-shadowing
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unnecessary-stmt
+        - name: unused-parameter
+        - name: use-any
+        - name: var-naming
   exclusions:
     rules:
       # Tests write the game's tables into their own temporary folders.
       - path: _test\.go
         linters: [gosec]
+      # cgo's generated code.
+      - path: _cgo_gotypes\.go|\.cgo1\.go
+        linters: [staticcheck, revive]
 formatters:
   enable:
     - gofumpt

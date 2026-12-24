@@ -85,6 +85,7 @@ func TestEachOrderPassesItsFieldsInTheCAPIsOrder(t *testing.T) {
 		{SetMinerProgram{Miner: 76}, "set_miner_program", []int64{76, 0}, ""},
 		{BuyBuilding{Type: "ShortRangeScanner", At: Point{81, 82}}, "buy_building", []int64{81, 82, 0, 0, 0}, "ShortRangeScanner"},
 		{BuyBuildingPair{Type: "WarpLaneHub", At: Point{83, 84}, Second: Point{85, 86}}, "buy_building", []int64{83, 84, 1, 85, 86}, "WarpLaneHub"},
+		{MoveBuilding{Building: 87, To: Point{88, 89}}, "move_building", []int64{87, 88, 89}, ""},
 	} {
 		for _, send := range []bool{false, true} {
 			var err error
@@ -176,6 +177,23 @@ func TestLegGivesTheHubsAndDistances(t *testing.T) {
 	}
 	if _, err := client.Leg(1, 2); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Leg between no objects = %v, want ErrNotFound", err)
+	}
+}
+
+func TestCheckBuildingPlacePassesTheTypeAndPlace(t *testing.T) {
+	client := openFake(t)
+	if err := client.CheckBuildingPlace("WarpLaneHub", Point{90, 91}); err != nil {
+		t.Errorf("CheckBuildingPlace = %v, want nil", err)
+	}
+	if last := fakeLast(); last.name != "check_building_place" || last.text != "WarpLaneHub" ||
+		!slices.Equal(last.args, []int64{90, 91}) {
+		t.Errorf("CheckBuildingPlace called %+v, want check_building_place WarpLaneHub [90 91]", last)
+	}
+	fakeAnswer(resultRefused, "too close", "TID_HUD_PLACE_LOCATION_INVALID_TOO_CLOSE")
+	var refused *RefusedError
+	if err := client.CheckBuildingPlace("WarpLaneHub", Point{90, 91}); !errors.As(err, &refused) ||
+		refused.ReasonID != "TID_HUD_PLACE_LOCATION_INVALID_TOO_CLOSE" {
+		t.Errorf("CheckBuildingPlace refused = %v, want a *RefusedError with the game's id", err)
 	}
 }
 

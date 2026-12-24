@@ -97,16 +97,16 @@ type RebuiltShip struct {
 // fast-forward included. It needs the runtime started (Start). It returns a *RefusedError for bytes that are not a
 // readable star data message.
 func LoadRebuiltStar(starData []byte) (*RebuiltStar, error) {
-	return loadRebuiltStar(starData, false)
+	return loadRebuiltStarWith(starData, false)
 }
 
 // LoadRebuiltStarRecordingFastForward is LoadRebuiltStar, recording the fast-forward of the star's time away as the
 // load makes it, read for no player: FastForwardOnLoad gives it.
 func LoadRebuiltStarRecordingFastForward(starData []byte) (*RebuiltStar, error) {
-	return loadRebuiltStar(starData, true)
+	return loadRebuiltStarWith(starData, true)
 }
 
-func loadRebuiltStar(starData []byte, recordFastForward bool) (*RebuiltStar, error) {
+func loadRebuiltStarWith(starData []byte, recordFastForward bool) (*RebuiltStar, error) {
 	var star *C.hslabs_rebuilt_star
 	var r C.hslabs_result
 	run(func() {

@@ -20,7 +20,8 @@ func Example() {
 	}
 	defer client.Close()
 	if err := client.Connect(); err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	for !client.State().InAStar() {
 		client.Step()
@@ -34,11 +35,13 @@ func Example() {
 	case errors.As(err, &refused):
 		fmt.Println("the game would not:", refused.Reason)
 	case err != nil:
-		log.Fatal(err)
+		log.Print(err)
+		return
 	default:
 		fmt.Printf("it costs %.1f hydrogen\n", float64(plan.HydrogenFP3)/1000)
 		if _, err := client.Send(move); err != nil {
-			log.Fatal(err)
+			log.Print(err)
+			return
 		}
 	}
 }
@@ -55,17 +58,21 @@ func ExampleClient_Forecast() {
 	}
 	defer ahead.Close() // before the client
 	if _, err := ahead.Plan(hslabs.ScanSectorWith{Scanner: scanner, Sector: sector}); err != nil {
-		log.Fatal(err) // the game would not start that scan now
+		log.Print(err) // the game would not start that scan now
+		return
 	}
 	if err := ahead.RollCounter(12); err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	if err := ahead.RevealSector(scanner, sector.Q, sector.R); err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	star, err := ahead.ReadStar()
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	for _, s := range star.Sectors {
 		if s.Hex == sector && s.Data != nil {
@@ -153,11 +160,13 @@ func ExampleLoadRebuiltStar() {
 
 	snapshot, err := os.ReadFile("recording/00011-in-LogicMessageSolarSystemData.bin")
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	star, err := hslabs.LoadRebuiltStar(snapshot)
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	defer star.Close()
 	// star.Schedule(...) for each ScheduledOrders message the recording kept for the star.
@@ -168,7 +177,8 @@ func ExampleLoadRebuiltStar() {
 			}
 		}
 		if err := star.Tick(); err != nil {
-			log.Fatal(err)
+			log.Print(err)
+			return
 		}
 	}
 	fmt.Println("tick", star.Subtick(), "checksum", star.Checksum())
@@ -184,14 +194,17 @@ func ExampleExportRecordedMessage() {
 
 	b, err := os.ReadFile("recording/00011-in-LogicMessageSolarSystemData.bin")
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	exported, err := hslabs.ExportRecordedMessage(b)
 	if err != nil {
-		log.Fatal(err) // ErrNotFound for a message that is neither
+		log.Print(err) // ErrNotFound for a message that is neither
+		return
 	}
 	if err := os.WriteFile("system.json", exported.JSON, 0o600); err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 }
 
