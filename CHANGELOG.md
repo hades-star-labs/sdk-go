@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `ActivateShipmentRelay`: the Shipment Relay's teleport of a sector's shipments, at a bonus level.
 - `RushQuantumStarReveal` and `RefreshQuantumStarShip`: the Quantum Star's rush and refresh buttons.
 - `CustomizePlanet` and `CustomizeStar`: changing a planet's or the star's look, as the customise screen does.
 - `BuildShip`: building a ship at the shipyard, plain or to a saved design, as the build list does.

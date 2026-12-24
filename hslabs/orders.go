@@ -407,6 +407,21 @@ func (x RefreshQuantumStarShip) call(c *C.hslabs_client, send C.int, o *C.hslabs
 	return C.hslabs_refresh_quantum_star_ship(c, C.int(x.Ship), send, o)
 }
 
+// RelayOwnLevel teleports at the Shipment Relay's own bonus level.
+const RelayOwnLevel = -1
+
+// ActivateShipmentRelay teleports the shipments in a sector with the player's Shipment Relay, as its activate button,
+// the sector picked and the relay dialog do, at a bonus Level from 0 to the relay's own (or RelayOwnLevel), for the
+// hydrogen the game asks per shipment.
+type ActivateShipmentRelay struct {
+	Sector Hex
+	Level  int
+}
+
+func (x ActivateShipmentRelay) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	return C.hslabs_activate_shipment_relay(c, C.int(x.Sector.Q), C.int(x.Sector.R), C.int(x.Level), send, o)
+}
+
 // ColonizePlanet colonises a planet in the player's own Yellow Star, as its colonise button does, for credits. A
 // ship of the player's must be docked at it.
 type ColonizePlanet struct {

@@ -285,6 +285,15 @@ hslabs_result hslabs_refresh_quantum_star_ship(hslabs_client *client, int ship, 
     return answer(send, outcome);
 }
 
+hslabs_result hslabs_activate_shipment_relay(hslabs_client *client, int q, int r, int level, int send, hslabs_outcome *outcome) {
+    (void)client;
+    record("activate_shipment_relay");
+    arg((long long)q);
+    arg((long long)r);
+    arg((long long)level);
+    return answer(send, outcome);
+}
+
 hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome) {
     (void)client;
     record("colonize_planet");
