@@ -42,7 +42,8 @@ default:
 The SDK's stable C API (`hslabs.h`), whole:
 
 - **The client**: `Open` (and `Start`, optional), `Connect`, `Step`, `State`, `Close`; `LinkDevice` and
-  `CreateAccount` for the account, each taking a `context.Context`, and `HasAccount`. `Open` takes options:
+  `CreateAccount` for the account, each taking a `context.Context`; `ExportAccount`, its login as text, offline; and
+  `HasAccount`. `Open` takes options:
   `WithLogger` (a `*slog.Logger`), `WithSendGate` and `ReportAndroid`.
 - **Orders**: one struct for each button that sends something, with named fields, such as `MoveShip{Ship, To}` or
   `ScanSector{Sector}`. `Client.Plan` runs the game's checks and gives what it costs, sending nothing;

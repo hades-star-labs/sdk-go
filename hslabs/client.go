@@ -199,6 +199,21 @@ func LinkDevice(ctx context.Context, state, code string) error {
 	})
 }
 
+// ExportAccount gives the account in <state>/login.info as "<account id>:<password>", offline, for a program to be
+// given it in HSLABS_ACCOUNT or HSLABS_ACCOUNT_FILE in place of the folder. The text is the account's password: keep
+// it out of logs. Not while a client is open.
+func ExportAccount(state string) (string, error) {
+	cs := C.CString(state)
+	defer C.free(unsafe.Pointer(cs))
+	var login, why [512]C.char
+	var r C.int
+	run(func() { r = C.hslabs_export_account(cs, &login[0], C.int(len(login)), &why[0], C.int(len(why))) })
+	if r != 0 {
+		return "", errors.New("hslabs: " + C.GoString(&why[0]))
+	}
+	return C.GoString(&login[0]), nil
+}
+
 // CreateAccount makes a new account, as the game starts a new game, and writes its login to <state>/login.info. It
 // blocks until made, failed or ctx is done. Not while a client is open.
 func CreateAccount(ctx context.Context, state string) error {

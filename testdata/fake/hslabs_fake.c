@@ -768,6 +768,17 @@ int hslabs_create_account(const char *state, int (*stop)(void *context), void *c
     return account_call("create_account", state, "", stop, context, error, error_size);
 }
 
+int hslabs_export_account(const char *state, char *login, int login_size, char *error, int error_size) {
+    record("export_account");
+    snprintf(last.text, sizeof last.text, "%s", state ? state : "");
+    if (next_result != HSLABS_PLANNED) {
+        snprintf(error, (size_t)error_size, "%s", next_reason);
+        return -1;
+    }
+    snprintf(login, (size_t)login_size, "%s", "5629499534213120:3f2b8c1e-9d4a-4e6b-a1c7-58e0d2f4b9a3");
+    return 0;
+}
+
 int hslabs_fake_stopped(void) { return stopped; }
 
 void hslabs_set_log(void (*sink)(const char *line, int from_client, void *context), void *context) {

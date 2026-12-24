@@ -482,6 +482,23 @@ func TestLinkDeviceAndCreateAccountPassTheirArguments(t *testing.T) {
 	}
 }
 
+func TestExportAccountGivesTheLoginOrWhyNot(t *testing.T) {
+	fakeAnswer(resultOK, "", "")
+	login, err := ExportAccount("the state")
+	if err != nil || login != "5629499534213120:3f2b8c1e-9d4a-4e6b-a1c7-58e0d2f4b9a3" {
+		t.Errorf("ExportAccount = %q, %v, want the made-up login", login, err)
+	}
+	if got := fakeLast(); got.name != "export_account" || got.text != "the state" {
+		t.Errorf("export_account got %+v, want the state", got)
+	}
+	fakeAnswer(resultRefused, "the folder holds no account the client can read", "")
+	defer fakeAnswer(resultOK, "", "")
+	if login, err := ExportAccount("empty"); err == nil || login != "" ||
+		err.Error() != "hslabs: the folder holds no account the client can read" {
+		t.Errorf("ExportAccount of an empty folder = %q, %v", login, err)
+	}
+}
+
 type writerFunc func(p []byte)
 
 func (f writerFunc) Write(p []byte) (int, error) { f(p); return len(p), nil }

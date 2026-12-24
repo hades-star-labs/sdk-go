@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `ExportAccount`: the account in a state folder as `<account id>:<password>`, offline.
 - `Outcome.Command`: an order's command, as `Message.Command` names it.
 - `SetProjectileWaypoint`, a Delta Rocket's add-waypoint button.
 - `ActivateStarHarvester` and `SetArtifactPermission`, the Star Harvester's button and the diplomacy panel's
