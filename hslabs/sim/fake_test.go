@@ -58,6 +58,34 @@ func TestForecastTicksWithItsStepAndClosesWithoutTheClientsGate(t *testing.T) {
 	}
 }
 
+// A placed building's type and place reach the library, and its id comes back; a client that is not a forecast is
+// refused with no id.
+func TestPlaceBuildingGivesTheBuildingsID(t *testing.T) {
+	fakeAnswerOK()
+	client, err := hslabs.Open("state")
+	if err != nil {
+		t.Fatalf("Open = %v, want nil", err)
+	}
+	defer client.Close()
+	ahead, err := Forecast(client)
+	if err != nil {
+		t.Fatalf("Forecast = %v, want nil", err)
+	}
+	defer ahead.Close()
+	id, err := PlaceBuilding(ahead, "WarpLaneHub", hslabs.Point{X: 70, Y: -80})
+	if err != nil || id != 4321 {
+		t.Errorf("PlaceBuilding = %d, %v; want 4321, nil", id, err)
+	}
+	want := fakeCall{name: "sim_place_building", args: []int64{70, -80}, text: "WarpLaneHub"}
+	if got := fakeLast(); got.name != want.name || !slices.Equal(got.args, want.args) || got.text != want.text {
+		t.Errorf("the library got %+v, want %+v", got, want)
+	}
+	var refused *hslabs.RefusedError
+	if id, err := PlaceBuilding(client, "WarpLaneHub", hslabs.Point{}); !errors.As(err, &refused) || id != hslabs.None {
+		t.Errorf("PlaceBuilding on a client = %d, %v; want None and a refusal", id, err)
+	}
+}
+
 // Each change reaches the library with its arguments in order, and is refused on a client that is not a forecast.
 func TestEachChangeReachesTheLibraryWithItsArguments(t *testing.T) {
 	fakeAnswerOK()
@@ -104,6 +132,9 @@ func TestEachChangeReachesTheLibraryWithItsArguments(t *testing.T) {
 		}
 	}
 	var nilClient *hslabs.Client
+	if _, err := PlaceBuilding(nilClient, "WarpLaneHub", hslabs.Point{}); !errors.Is(err, hslabs.ErrClosed) {
+		t.Errorf("PlaceBuilding on no client = %v, want ErrClosed", err)
+	}
 	if err := SetCredits(nilClient, 1); !errors.Is(err, hslabs.ErrClosed) {
 		t.Errorf("SetCredits on no client = %v, want ErrClosed", err)
 	}

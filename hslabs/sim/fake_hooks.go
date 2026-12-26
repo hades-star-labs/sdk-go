@@ -18,11 +18,12 @@ import "unsafe"
 type fakeCall struct {
 	name string
 	args []int64
+	text string
 }
 
 func fakeLast() fakeCall {
 	c := C.hslabs_fake_last()
-	call := fakeCall{name: C.GoString(&c.name[0])}
+	call := fakeCall{name: C.GoString(&c.name[0]), text: C.GoString(&c.text[0])}
 	for i := range int(c.count) {
 		call.args = append(call.args, int64(c.args[i]))
 	}

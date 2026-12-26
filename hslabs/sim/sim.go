@@ -4,7 +4,8 @@
 // Nothing here talks to the game's server, and nothing here touches the client a forecast was made from: a forecast
 // has its own star and its own player, and every function but Forecast and IsForecast returns a *hslabs.RefusedError
 // for a client that is not one. Use it to see what orders would do before giving them, to plan from a counter or a
-// finish, and to set up the state a test needs. The changes (credits, hydrogen, shipments, artifacts, time away) are
+// finish, and to set up the state a test needs. The changes (credits, hydrogen, shipments, artifacts, buildings, time
+// away) are
 // ones only the server makes of a real star; on a forecast they stand in for it.
 //
 // A holder is a planet or station (its shipments waiting) or a ship (its cargo), by object id; a shipment is named by
@@ -15,6 +16,7 @@ package sim
 #cgo CFLAGS: -I${SRCDIR}/../../include
 #cgo LDFLAGS: -lhslabs
 #include <hslabs_sim.h>
+#include <stdlib.h>
 extern int hslabsSimStep(void *context, int ticks);
 */
 import "C"
@@ -122,6 +124,22 @@ func AddCredits(f *hslabs.Client, credits int) error {
 	return call(f, func(c *C.hslabs_client, o *C.hslabs_outcome) C.hslabs_result {
 		return C.hslabs_sim_add_credits(c, C.int(credits), o)
 	})
+}
+
+// PlaceBuilding puts a new building of a type (as the building tables name it, such as "WarpLaneHub") in a forecast,
+// its player's, at a place, finished: as a purchase makes it, built at once, with none of the purchase's checks or
+// costs. It gives the building's object id; hslabs.ErrNotFound for no such type.
+func PlaceBuilding(f *hslabs.Client, typ string, at hslabs.Point) (hslabs.ObjectID, error) {
+	name := C.CString(typ)
+	defer C.free(unsafe.Pointer(name))
+	var building C.int
+	err := call(f, func(c *C.hslabs_client, o *C.hslabs_outcome) C.hslabs_result {
+		return C.hslabs_sim_place_building(c, name, C.int(at.X), C.int(at.Y), &building, o)
+	})
+	if err != nil {
+		return hslabs.None, err
+	}
+	return hslabs.ObjectID(building), nil
 }
 
 // SetHydrogen gives a forecast's player hydrogen stored.

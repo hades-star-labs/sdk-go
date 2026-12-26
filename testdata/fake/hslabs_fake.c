@@ -1866,6 +1866,16 @@ hslabs_result hslabs_sim_add_credits(hslabs_client *forecast, int credits, hslab
     return on_forecast(forecast, outcome);
 }
 
+hslabs_result hslabs_sim_place_building(hslabs_client *forecast, const char *type, int x, int y, int *building,
+                                        hslabs_outcome *outcome) {
+    record("sim_place_building");
+    snprintf(last.text, sizeof last.text, "%s", type ? type : "");
+    arg((long long)x);
+    arg((long long)y);
+    if (building && forecast == the_forecast) *building = 4321;
+    return on_forecast(forecast, outcome);
+}
+
 hslabs_result hslabs_sim_set_hydrogen(hslabs_client *forecast, int hydrogen, hslabs_outcome *outcome) {
     record("sim_set_hydrogen");
     arg((long long)hydrogen);
