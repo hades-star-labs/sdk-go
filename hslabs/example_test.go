@@ -46,41 +46,6 @@ func Example() {
 	}
 }
 
-// A forecast plays a copy of the star on, sending nothing: here, what a scan would reveal once the star's counter has
-// rolled on.
-func ExampleClient_Forecast() {
-	var client *hslabs.Client // logged in and in a star, as in the package example
-	scanner, sector := hslabs.ObjectID(40), hslabs.Hex{Q: 2, R: -1}
-
-	ahead, err := client.Forecast()
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer ahead.Close() // before the client
-	if _, err := ahead.Plan(hslabs.ScanSectorWith{Scanner: scanner, Sector: sector}); err != nil {
-		log.Print(err) // the game would not start that scan now
-		return
-	}
-	if err := ahead.RollCounter(12); err != nil {
-		log.Print(err)
-		return
-	}
-	if err := ahead.RevealSector(scanner, sector.Q, sector.R); err != nil {
-		log.Print(err)
-		return
-	}
-	star, err := ahead.ReadStar()
-	if err != nil {
-		log.Print(err)
-		return
-	}
-	for _, s := range star.Sectors {
-		if s.Hex == sector && s.Data != nil {
-			fmt.Println("revealed", s.Data.Name, s.Data.PlanetTypes)
-		}
-	}
-}
-
 // Asking the server is an order too: the answer arrives in a later step.
 func ExampleAskForMembers() {
 	var client *hslabs.Client // logged in and in a star

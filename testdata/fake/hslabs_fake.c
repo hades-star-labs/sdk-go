@@ -6,6 +6,8 @@
 
 #include "hslabs_fake.h"
 
+#include <hslabs_sim.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1795,12 +1797,12 @@ hslabs_result hslabs_rebuilt_star_read(const hslabs_rebuilt_star *star, hslabs_s
     return star ? HSLABS_OK : HSLABS_FAILED;
 }
 
-/* ---- Forecasts ---- */
+/* ---- Local simulation (hslabs_sim.h) ---- */
 
 static hslabs_client *const the_forecast = (hslabs_client *)&forecast_clients;
 
-hslabs_result hslabs_open_forecast(hslabs_client *client, hslabs_client **forecast) {
-    record("open_forecast");
+hslabs_result hslabs_sim_open_forecast(hslabs_client *client, hslabs_client **forecast) {
+    record("sim_open_forecast");
     hslabs_result result = answer(0, NULL);
     if (!client) return HSLABS_NO_STAR;
     if (result != HSLABS_OK) return result;
@@ -1809,16 +1811,20 @@ hslabs_result hslabs_open_forecast(hslabs_client *client, hslabs_client **foreca
     return HSLABS_OK;
 }
 
-int hslabs_is_forecast(hslabs_client *client) { return client == the_forecast ? 1 : 0; }
+int hslabs_sim_is_forecast(hslabs_client *client) { return client == the_forecast ? 1 : 0; }
 
-hslabs_result hslabs_tick_forecast(hslabs_client *forecast, int ticks, int (*step)(void *context, int ticks),
-                                   void *context, hslabs_outcome *outcome) {
-    record("tick_forecast");
+/* As the library, refuses a client that is not a forecast. */
+static hslabs_result on_forecast(hslabs_client *forecast, hslabs_outcome *outcome) {
+    if (forecast == the_forecast) return answer(0, outcome);
+    if (outcome) memset(outcome, 0, sizeof *outcome);
+    return HSLABS_REFUSED;
+}
+
+hslabs_result hslabs_sim_tick(hslabs_client *forecast, int ticks, int (*step)(void *context, int ticks),
+                              void *context, hslabs_outcome *outcome) {
+    record("sim_tick");
     arg((long long)ticks);
-    if (forecast != the_forecast) {
-        if (outcome) memset(outcome, 0, sizeof *outcome);
-        return HSLABS_REFUSED;
-    }
+    if (forecast != the_forecast) return on_forecast(forecast, outcome);
     int played = 0;
     while (played < ticks) {
         played++;
@@ -1828,20 +1834,93 @@ hslabs_result hslabs_tick_forecast(hslabs_client *forecast, int ticks, int (*ste
     return answer(0, outcome);
 }
 
-hslabs_result hslabs_roll_counter(hslabs_client *forecast, int rolls, hslabs_outcome *outcome) {
-    (void)forecast;
-    record("roll_counter");
-    arg((long long)rolls);
-    return answer(0, outcome);
+hslabs_result hslabs_sim_play_time_away(hslabs_client *forecast, int seconds, hslabs_outcome *outcome) {
+    record("sim_play_time_away");
+    arg((long long)seconds);
+    return on_forecast(forecast, outcome);
 }
 
-hslabs_result hslabs_reveal_sector(hslabs_client *forecast, int scanner, int q, int r, hslabs_outcome *outcome) {
-    (void)forecast;
-    record("reveal_sector");
+hslabs_result hslabs_sim_roll_counter(hslabs_client *forecast, int rolls, hslabs_outcome *outcome) {
+    record("sim_roll_counter");
+    arg((long long)rolls);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_reveal_sector(hslabs_client *forecast, int scanner, int q, int r, hslabs_outcome *outcome) {
+    record("sim_reveal_sector");
     arg((long long)scanner);
     arg((long long)q);
     arg((long long)r);
-    return answer(0, outcome);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_set_credits(hslabs_client *forecast, int credits, hslabs_outcome *outcome) {
+    record("sim_set_credits");
+    arg((long long)credits);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_add_credits(hslabs_client *forecast, int credits, hslabs_outcome *outcome) {
+    record("sim_add_credits");
+    arg((long long)credits);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_set_hydrogen(hslabs_client *forecast, int hydrogen, hslabs_outcome *outcome) {
+    record("sim_set_hydrogen");
+    arg((long long)hydrogen);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_add_shipment(hslabs_client *forecast, int holder, int shipment, int destination, int reward,
+                                      hslabs_outcome *outcome) {
+    record("sim_add_shipment");
+    arg((long long)holder);
+    arg((long long)shipment);
+    arg((long long)destination);
+    arg((long long)reward);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_remove_shipment(hslabs_client *forecast, int holder, int shipment, hslabs_outcome *outcome) {
+    record("sim_remove_shipment");
+    arg((long long)holder);
+    arg((long long)shipment);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_move_shipment(hslabs_client *forecast, int from, int to, int shipment,
+                                       hslabs_outcome *outcome) {
+    record("sim_move_shipment");
+    arg((long long)from);
+    arg((long long)to);
+    arg((long long)shipment);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_set_shipment_destination(hslabs_client *forecast, int holder, int shipment, int destination,
+                                                  hslabs_outcome *outcome) {
+    record("sim_set_shipment_destination");
+    arg((long long)holder);
+    arg((long long)shipment);
+    arg((long long)destination);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_set_artifact(hslabs_client *forecast, int holder, int shipment, int level, int slots,
+                                      hslabs_outcome *outcome) {
+    record("sim_set_artifact");
+    arg((long long)holder);
+    arg((long long)shipment);
+    arg((long long)level);
+    arg((long long)slots);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_remove_waiting_artifact(hslabs_client *forecast, int station, hslabs_outcome *outcome) {
+    record("sim_remove_waiting_artifact");
+    arg((long long)station);
+    return on_forecast(forecast, outcome);
 }
 
 /* ---- Replaying a recording ---- */

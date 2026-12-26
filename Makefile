@@ -48,7 +48,7 @@ test-fake: image
 	mkdir -p build/fake && chmod a+rwx build build/fake
 	$(RUN) $(IMAGE) clang -std=c11 -Wall -Wextra -Werror -fPIC -shared -Iinclude -o build/fake/libhslabs.so \
 		testdata/fake/hslabs_fake.c
-	$(RUN) $(FAKEENV) $(IMAGE) go test -count=1 -tags hslabsfake ./hslabs/
+	$(RUN) $(FAKEENV) $(IMAGE) go test -count=1 -tags hslabsfake ./hslabs/...
 
 test-game: build
 	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so and csv/>"; exit 2; }
@@ -66,5 +66,5 @@ vuln: sdk | .cache/go
 
 check: lint vuln
 	$(RUN) $(IMAGE) go vet ./...
-	cmp include/hslabs.h third_party/sdk/include/hslabs.h || { echo "include/hslabs.h differs from the SDK's: copy it"; exit 1; }
+	for h in hslabs.h hslabs_sim.h; do cmp include/$$h third_party/sdk/include/$$h || { echo "include/$$h differs from the SDK's: copy it"; exit 1; }; done
 	tools/check-repo.sh

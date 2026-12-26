@@ -7,6 +7,9 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- Package `hslabs/sim`, the SDK's local simulation: forecasts with their own copy of the player, and changes to a
+  forecast only the server makes of a real star: credits, hydrogen, shipments, artifacts, the research queue and time
+  away.
 - `ExportAccount`: the account in a state folder as `<account id>:<password>`, offline.
 - `Outcome.Command`: an order's command, as `Message.Command` names it.
 - `SetProjectileWaypoint`, a Delta Rocket's add-waypoint button.
@@ -83,6 +86,8 @@ All notable changes to this project are documented in this file. The format foll
 - A test that the game's runtime and Go share a process, and an example that prints your star.
 
 ### Changed
+- Forecasts moved to package `hslabs/sim`: `Client.Forecast`, `IsForecast`, `Tick`, `RollCounter` and `RevealSector`
+  are `sim.Forecast`, `IsForecast`, `Tick`, `RollCounter` and `RevealSector`.
 - The linter checks more of Effective Go and Google's Go style guide: naming, doc comments, error names, method order.
 - `Miner.MiningSector` is a `*Hex`, nil when the game names no sector for a Miner at work.
 

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/hades-star-labs/sdk-go/hslabs"
+	"github.com/hades-star-labs/sdk-go/hslabs/sim"
 )
 
 func main() {
@@ -46,7 +47,7 @@ func forecast(state string, scanner hslabs.ObjectID, sector hslabs.Hex, rolls in
 		return err
 	}
 
-	ahead, err := client.Forecast() // the star now, as a copy
+	ahead, err := sim.Forecast(client) // the star now, as a copy
 	if err != nil {
 		return err
 	}
@@ -55,10 +56,10 @@ func forecast(state string, scanner hslabs.ObjectID, sector hslabs.Hex, rolls in
 	if _, err := ahead.Plan(hslabs.ScanSectorWith{Scanner: scanner, Sector: sector}); err != nil {
 		return fmt.Errorf("the game would not scan it: %w", err)
 	}
-	if err := ahead.RollCounter(rolls); err != nil {
+	if err := sim.RollCounter(ahead, rolls); err != nil {
 		return err
 	}
-	if err := ahead.RevealSector(scanner, sector.Q, sector.R); err != nil {
+	if err := sim.RevealSector(ahead, scanner, sector.Q, sector.R); err != nil {
 		return fmt.Errorf("not revealed: %w", err)
 	}
 	star, err := ahead.ReadStar()

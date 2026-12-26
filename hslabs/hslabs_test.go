@@ -183,25 +183,6 @@ func TestOpenTakesALoggerAndASendGate(t *testing.T) {
 	client.Close()
 }
 
-func TestForecastNeedsAStarAndTickNeedsAForecast(t *testing.T) {
-	game := gameFolder(t)
-	client, err := Open(offlineState(t, game))
-	if err != nil {
-		t.Fatalf("Open = %v, want nil", err)
-	}
-	defer client.Close()
-	if _, err := client.Forecast(); !errors.Is(err, ErrNoStar) {
-		t.Errorf("Forecast with no star = %v, want ErrNoStar", err)
-	}
-	var refused *RefusedError
-	if err := client.Tick(1, nil); !errors.As(err, &refused) {
-		t.Errorf("Tick on a client = %v, want a refusal", err)
-	}
-	if err := client.RollCounter(1); !errors.As(err, &refused) {
-		t.Errorf("RollCounter on a client = %v, want a refusal", err)
-	}
-}
-
 func TestReplayTakesOnlyTheGamesMessages(t *testing.T) {
 	game := gameFolder(t)
 	client, err := Open(offlineState(t, game))

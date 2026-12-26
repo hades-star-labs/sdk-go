@@ -63,10 +63,12 @@ The SDK's stable C API (`hslabs.h`), whole:
   `Designs` (the designs a ship's refit offers), `CheckBuildingPlace` (whether the game takes a place for a new
   building), `QuoteBuilding`, `CrystalsForSeconds` (with a client, or the
   package's own once a client has loaded the tables), `QuantumStarJumpCost`, `ReadTables` and `TablesChecksum`.
-- **Forecasts**: `Client.Forecast` gives a client on a copy of the star, played on by the star's own logic; its
-  orders and views work on the copy, and its orders never reach the server. `Tick` plays it on, with a step after
-  each tick that may read it and send it orders; `RollCounter` and `RevealSector` roll its counter and finish a scan
-  now.
+- **Local simulation** (package `hslabs/sim`, the SDK's `docs/sim.md`): `sim.Forecast` gives a client on copies of
+  the star and of its player, played on by the star's own logic; its orders and views work on the copies, and its
+  orders never reach the server. `sim.Tick` plays it on, with a step after each tick that may read it and send it
+  orders; `RollCounter` and `RevealSector` roll its counter and finish a scan now; `PlayTimeAway`, `SetCredits`,
+  `AddCredits`, `SetHydrogen`, the shipment calls, `SetArtifact` and `RemoveWaitingArtifact` change the copy as only
+  the server would, for plans and tests. Every one refuses a client that is not a forecast.
 - **Records**: `RecordFights` with `TakeFightEvents` and `TakeFightTallies`; `TakeDepartures`, `ReadShipStates`
   and `PlayerCorporation`; `RecordReplay` with `ReadReplay`, and `ReadReplayNow` for one frame; `RecordFastForwards`
   with `TakeFastForward`, the fast-forward of the time away the client makes on arriving.
