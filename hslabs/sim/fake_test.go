@@ -108,6 +108,7 @@ func TestEachChangeReachesTheLibraryWithItsArguments(t *testing.T) {
 		{"sim_set_credits", func(c *hslabs.Client) error { return SetCredits(c, 1234) }, []int64{1234}},
 		{"sim_add_credits", func(c *hslabs.Client) error { return AddCredits(c, 56) }, []int64{56}},
 		{"sim_set_hydrogen", func(c *hslabs.Client) error { return SetHydrogen(c, 789) }, []int64{789}},
+		{"sim_remove_design", func(c *hslabs.Client) error { return RemoveDesign(c, 4) }, []int64{4}},
 		{"sim_add_shipment", func(c *hslabs.Client) error {
 			return AddShipment(c, 11, NewShipment{ID: 12, Destination: 13, Reward: 14})
 		}, []int64{11, 12, 13, 14}},

@@ -4,8 +4,8 @@
 // Nothing here talks to the game's server, and nothing here touches the client a forecast was made from: a forecast
 // has its own star and its own player, and every function but Forecast and IsForecast returns a *hslabs.RefusedError
 // for a client that is not one. Use it to see what orders would do before giving them, to plan from a counter or a
-// finish, and to set up the state a test needs. The changes (credits, hydrogen, shipments, artifacts, buildings, time
-// away) are
+// finish, and to set up the state a test needs. The changes (credits, hydrogen, shipments, artifacts, designs, buildings,
+// time away) are
 // ones only the server makes of a real star; on a forecast they stand in for it.
 //
 // A holder is a planet or station (its shipments waiting) or a ship (its cargo), by object id; a shipment is named by
@@ -146,6 +146,15 @@ func PlaceBuilding(f *hslabs.Client, typ string, at hslabs.Point) (hslabs.Object
 func SetHydrogen(f *hslabs.Client, hydrogen int) error {
 	return call(f, func(c *C.hslabs_client, o *C.hslabs_outcome) C.hslabs_result {
 		return C.hslabs_sim_set_hydrogen(c, C.int(hydrogen), o)
+	})
+}
+
+// RemoveDesign deletes a forecast's player's saved design at an index (as hslabs.Design's Index gives it), as the
+// server deletes it when the design library's delete asks: the designs after it move up one. hslabs.ErrNotFound for no
+// design there.
+func RemoveDesign(f *hslabs.Client, design int) error {
+	return call(f, func(c *C.hslabs_client, o *C.hslabs_outcome) C.hslabs_result {
+		return C.hslabs_sim_remove_design(c, C.int(design), o)
 	})
 }
 

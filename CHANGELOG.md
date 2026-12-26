@@ -8,8 +8,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 - Package `hslabs/sim`, the SDK's local simulation: forecasts with their own copy of the player, and changes to a
-  forecast only the server makes of a real star: credits, hydrogen, shipments, artifacts, finished buildings, the
-  research queue and time away.
+  forecast only the server makes of a real star: credits, hydrogen, shipments, artifacts, saved designs, finished
+  buildings, the research queue and time away.
 - `ExportAccount`: the account in a state folder as `<account id>:<password>`, offline.
 - `Outcome.Command`: an order's command, as `Message.Command` names it.
 - `SetProjectileWaypoint`, a Delta Rocket's add-waypoint button.

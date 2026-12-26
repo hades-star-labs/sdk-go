@@ -1876,6 +1876,12 @@ hslabs_result hslabs_sim_place_building(hslabs_client *forecast, const char *typ
     return on_forecast(forecast, outcome);
 }
 
+hslabs_result hslabs_sim_remove_design(hslabs_client *forecast, int design, hslabs_outcome *outcome) {
+    record("sim_remove_design");
+    arg((long long)design);
+    return on_forecast(forecast, outcome);
+}
+
 hslabs_result hslabs_sim_set_hydrogen(hslabs_client *forecast, int hydrogen, hslabs_outcome *outcome) {
     record("sim_set_hydrogen");
     arg((long long)hydrogen);
