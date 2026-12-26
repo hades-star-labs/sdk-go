@@ -113,6 +113,8 @@ func TestEachChangeReachesTheLibraryWithItsArguments(t *testing.T) {
 			return AddShipment(c, 11, NewShipment{ID: 12, Destination: 13, Reward: 14})
 		}, []int64{11, 12, 13, 14}},
 		{"sim_remove_shipment", func(c *hslabs.Client) error { return RemoveShipment(c, 21, 22) }, []int64{21, 22}},
+		{"sim_set_shipment_aside", func(c *hslabs.Client) error { return SetShipmentAside(c, 71, 72) }, []int64{71, 72}},
+		{"sim_land_shipment", func(c *hslabs.Client) error { return LandShipment(c, 81, 82) }, []int64{81, 82}},
 		{"sim_move_shipment", func(c *hslabs.Client) error { return MoveShipment(c, 31, 32, 33) }, []int64{31, 32, 33}},
 		{"sim_set_shipment_destination", func(c *hslabs.Client) error {
 			return SetShipmentDestination(c, 41, 42, 43)

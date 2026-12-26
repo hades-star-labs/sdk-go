@@ -1882,6 +1882,21 @@ hslabs_result hslabs_sim_remove_design(hslabs_client *forecast, int design, hsla
     return on_forecast(forecast, outcome);
 }
 
+hslabs_result hslabs_sim_set_shipment_aside(hslabs_client *forecast, int holder, int shipment,
+                                             hslabs_outcome *outcome) {
+    record("sim_set_shipment_aside");
+    arg((long long)holder);
+    arg((long long)shipment);
+    return on_forecast(forecast, outcome);
+}
+
+hslabs_result hslabs_sim_land_shipment(hslabs_client *forecast, int shipment, int holder, hslabs_outcome *outcome) {
+    record("sim_land_shipment");
+    arg((long long)shipment);
+    arg((long long)holder);
+    return on_forecast(forecast, outcome);
+}
+
 hslabs_result hslabs_sim_set_hydrogen(hslabs_client *forecast, int hydrogen, hslabs_outcome *outcome) {
     record("sim_set_hydrogen");
     arg((long long)hydrogen);

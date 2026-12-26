@@ -186,6 +186,24 @@ func MoveShipment(f *hslabs.Client, from, to hslabs.ObjectID, shipment hslabs.Sh
 	})
 }
 
+// SetShipmentAside takes a shipment out of a holder's shipments and keeps it, out of the forecast's star, until
+// LandShipment puts it back: as another player's transport takes one away for a while. A *hslabs.RefusedError when the
+// forecast keeps one with that id already.
+func SetShipmentAside(f *hslabs.Client, holder hslabs.ObjectID, shipment hslabs.ShipmentID) error {
+	return call(f, func(c *C.hslabs_client, o *C.hslabs_outcome) C.hslabs_result {
+		return C.hslabs_sim_set_shipment_aside(c, C.int(holder), C.int(shipment), o)
+	})
+}
+
+// LandShipment puts the shipment set aside with that id, as it was, at the end of a holder's shipments: as another
+// player's transport drops one. hslabs.ErrNotFound for none set aside with that id; a *hslabs.RefusedError for an id
+// the holder holds already.
+func LandShipment(f *hslabs.Client, shipment hslabs.ShipmentID, holder hslabs.ObjectID) error {
+	return call(f, func(c *C.hslabs_client, o *C.hslabs_outcome) C.hslabs_result {
+		return C.hslabs_sim_land_shipment(c, C.int(shipment), C.int(holder), o)
+	})
+}
+
 // SetShipmentDestination binds shipment in holder for destination.
 func SetShipmentDestination(f *hslabs.Client, holder hslabs.ObjectID, shipment hslabs.ShipmentID,
 	destination hslabs.ObjectID,
