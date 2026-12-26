@@ -4,9 +4,8 @@
 // Nothing here talks to the game's server, and nothing here touches the client a forecast was made from: a forecast
 // has its own star and its own player, and every function but Forecast and IsForecast returns a *hslabs.RefusedError
 // for a client that is not one. Use it to see what orders would do before giving them, to plan from a counter or a
-// finish, and to set up the state a test needs. The changes (credits, hydrogen, shipments, artifacts, designs, buildings,
-// time away) are
-// ones only the server makes of a real star; on a forecast they stand in for it.
+// finish, and to set up the state a test needs. The changes (credits, hydrogen, shipments, artifacts, designs,
+// buildings, time away) are ones only the server makes of a real star; on a forecast they stand in for it.
 //
 // A holder is a planet or station (its shipments waiting) or a ship (its cargo), by object id; a shipment is named by
 // its id, as hslabs.Shipment's ID gives it. hslabs.ErrNotFound is returned for no such holder or shipment.
