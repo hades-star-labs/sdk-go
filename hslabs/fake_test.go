@@ -482,6 +482,46 @@ func TestLinkDeviceAndCreateAccountPassTheirArguments(t *testing.T) {
 	}
 }
 
+func TestStartupKeyFingerprintGivesTheFingerprintOrWhyNot(t *testing.T) {
+	fakeAnswer(resultOK, "", "")
+	if fingerprint, err := StartupKeyFingerprint(); err != nil || fingerprint != "0123456789ab" {
+		t.Errorf("StartupKeyFingerprint = %q, %v, want the fake's", fingerprint, err)
+	}
+	fakeAnswer(resultRefused, "the runtime has not started", "")
+	defer fakeAnswer(resultOK, "", "")
+	if fingerprint, err := StartupKeyFingerprint(); err == nil || fingerprint != "" ||
+		err.Error() != "hslabs: the runtime has not started" {
+		t.Errorf("StartupKeyFingerprint refused = %q, %v", fingerprint, err)
+	}
+}
+
+func TestHoldsStartupKeyTellsWhetherDataHoldsIt(t *testing.T) {
+	fakeAnswer(resultOK, "", "")
+	cases := []struct {
+		data string
+		want bool
+	}{
+		{"a line with FAKE-STARTUP-KEY in it", true},
+		{"FAKE-STARTUP-KEY", true},
+		{"FAKE-STARTUP-KE", false},
+		{"", false},
+	}
+	for _, c := range cases {
+		if got, err := HoldsStartupKey([]byte(c.data)); err != nil || got != c.want {
+			t.Errorf("HoldsStartupKey(%q) = %v, %v, want %v", c.data, got, err, c.want)
+		}
+	}
+	if got := fakeLast(); got.name != "holds_startup_key" {
+		t.Errorf("the last call was %+v, want holds_startup_key", got)
+	}
+	fakeAnswer(resultRefused, "the runtime has not started", "")
+	defer fakeAnswer(resultOK, "", "")
+	if got, err := HoldsStartupKey([]byte("FAKE-STARTUP-KEY")); err == nil || got ||
+		err.Error() != "hslabs: the runtime has not started" {
+		t.Errorf("HoldsStartupKey refused = %v, %v", got, err)
+	}
+}
+
 func TestExportAccountGivesTheLoginOrWhyNot(t *testing.T) {
 	fakeAnswer(resultOK, "", "")
 	login, err := ExportAccount("the state")

@@ -781,6 +781,31 @@ int hslabs_export_account(const char *state, char *login, int login_size, char *
     return 0;
 }
 
+// The fake's startup key is the text FAKE-STARTUP-KEY.
+int hslabs_startup_key_fingerprint(char *out, int out_size, char *error, int error_size) {
+    record("startup_key_fingerprint");
+    if (next_result != HSLABS_PLANNED) {
+        snprintf(error, (size_t)error_size, "%s", next_reason);
+        return -1;
+    }
+    snprintf(out, (size_t)out_size, "%s", "0123456789ab");
+    return 0;
+}
+
+int hslabs_holds_startup_key(const void *data, size_t size, char *error, int error_size) {
+    static const char key[] = "FAKE-STARTUP-KEY";
+    record("holds_startup_key");
+    if (next_result != HSLABS_PLANNED) {
+        snprintf(error, (size_t)error_size, "%s", next_reason);
+        return -1;
+    }
+    const char *bytes = data;
+    for (size_t at = 0; at + sizeof key - 1 <= size; at++) {
+        if (memcmp(bytes + at, key, sizeof key - 1) == 0) return 1;
+    }
+    return 0;
+}
+
 int hslabs_fake_stopped(void) { return stopped; }
 
 void hslabs_set_log(void (*sink)(const char *line, int from_client, void *context), void *context) {

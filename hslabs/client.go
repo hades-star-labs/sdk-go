@@ -214,6 +214,33 @@ func ExportAccount(state string) (string, error) {
 	return C.GoString(&login[0]), nil
 }
 
+// StartupKeyFingerprint gives the fingerprint of the client's startup encryption, the AES key and IV every connection
+// uses until the server's session key: the first 12 hex digits of SHA-256 over the key then the IV, to tell builds'
+// keys apart. The SDK never gives out the key itself. It starts the runtime from HSLABS_GAME as Open does.
+func StartupKeyFingerprint() (string, error) {
+	var out, why [512]C.char
+	var r C.int
+	run(func() { r = C.hslabs_startup_key_fingerprint(&out[0], C.int(len(out)), &why[0], C.int(len(why))) })
+	if r != 0 {
+		return "", errors.New("hslabs: " + C.GoString(&why[0]))
+	}
+	return C.GoString(&out[0]), nil
+}
+
+// HoldsStartupKey reports whether data holds the client's startup key or IV, raw, in hex (either case) or in base64,
+// so a program can keep them out of what it publishes. It starts the runtime from HSLABS_GAME as Open does.
+func HoldsStartupKey(data []byte) (bool, error) {
+	var why [512]C.char
+	var r C.int
+	run(func() {
+		r = C.hslabs_holds_startup_key(unsafe.Pointer(unsafe.SliceData(data)), C.size_t(len(data)), &why[0], C.int(len(why)))
+	})
+	if r < 0 {
+		return false, errors.New("hslabs: " + C.GoString(&why[0]))
+	}
+	return r == 1, nil
+}
+
 // CreateAccount makes a new account, as the game starts a new game, and writes its login to <state>/login.info. It
 // blocks until made, failed or ctx is done. Not while a client is open.
 func CreateAccount(ctx context.Context, state string) error {
