@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
+The first release, binding hslabs 0.2.0.
+
 ### Added
 - Package `hslabs/sim`, the SDK's local simulation: forecasts with their own copy of the player, and changes to a
   forecast only the server makes of a real star: credits, hydrogen, shipments (also set aside and landed again, as
@@ -96,3 +100,5 @@ All notable changes to this project are documented in this file. The format foll
 - The README lists everything the package binds.
 - A call made while the game thread was busy with another goroutine's ran at once on the caller's thread; it now
   waits its turn on the game thread.
+
+[0.1.0]: https://github.com/hades-star-labs/sdk-go/releases/tag/v0.1.0
