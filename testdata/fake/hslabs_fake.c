@@ -770,6 +770,15 @@ int hslabs_create_account(const char *state, int (*stop)(void *context), void *c
     return account_call("create_account", state, "", stop, context, error, error_size);
 }
 
+// The fake records the state and the ticket's first bytes in hex.
+int hslabs_sign_in_with_steam_ticket(const char *state, const void *ticket, size_t ticket_size,
+                                     int (*stop)(void *context), void *context, char *error, int error_size) {
+    char hex[2 * 64 + 1] = "";
+    const unsigned char *bytes = ticket;
+    for (size_t i = 0; bytes && i < ticket_size && i < 64; i++) snprintf(hex + 2 * i, 3, "%02x", bytes[i]);
+    return account_call("sign_in_with_steam_ticket", state, hex, stop, context, error, error_size);
+}
+
 int hslabs_export_account(const char *state, char *login, int login_size, char *error, int error_size) {
     record("export_account");
     snprintf(last.text, sizeof last.text, "%s", state ? state : "");

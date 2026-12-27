@@ -59,6 +59,12 @@ func TestLinkDeviceReturnsAtOnceWhenTheContextIsDone(t *testing.T) {
 	}
 }
 
+func TestSignInWithSteamTicketRefusesAnEmptyTicket(t *testing.T) {
+	if err := SignInWithSteamTicket(context.Background(), t.TempDir(), nil); err == nil {
+		t.Error("SignInWithSteamTicket with no ticket = nil, want an error")
+	}
+}
+
 // gameFolder is the user's copy of the game for the tests that run its code (HSLABS_GAME, as make test-game sets it).
 func gameFolder(t *testing.T) string {
 	t.Helper()

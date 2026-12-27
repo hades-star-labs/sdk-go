@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- `SignInWithSteamTicket`: signs in to the account bound to a Steam account with a Steam login ticket, as the game's
+  Steam build does, and saves its login in the state folder.
+
 ## [0.1.0] - 2026-12-27
 
 The first release, binding hslabs 0.2.0.

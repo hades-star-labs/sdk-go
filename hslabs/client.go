@@ -250,3 +250,21 @@ func CreateAccount(ctx context.Context, state string) error {
 		return C.hslabs_create_account(cs, stop, nil, buf, size)
 	})
 }
+
+// SignInWithSteamTicket signs in to the account bound to a Steam account, as the game's Steam build logs in, and
+// writes its login to <state>/login.info. ticket is a login ticket Steam gave Hades Star for that account
+// (ISteamUser::GetAuthSessionTicket, as the game asks for one: 1 to 1024 bytes), taken while it is still valid. It
+// never makes an account, and blocks until signed in, refused or ctx is done. Not while a client is open. Keep the
+// ticket out of logs.
+func SignInWithSteamTicket(ctx context.Context, state string, ticket []byte) error {
+	if len(ticket) == 0 {
+		return errors.New("hslabs: a Steam login ticket holds 1 to 1024 bytes")
+	}
+	cs := C.CString(state)
+	defer C.free(unsafe.Pointer(cs))
+	ct := C.CBytes(ticket)
+	defer C.free(ct)
+	return accountCall(ctx, func(stop *[0]byte, buf *C.char, size C.int) C.int {
+		return C.hslabs_sign_in_with_steam_ticket(cs, ct, C.size_t(len(ticket)), stop, nil, buf, size)
+	})
+}

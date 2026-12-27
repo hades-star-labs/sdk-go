@@ -482,6 +482,22 @@ func TestLinkDeviceAndCreateAccountPassTheirArguments(t *testing.T) {
 	}
 }
 
+func TestSignInWithSteamTicketPassesTheFolderAndTheTicket(t *testing.T) {
+	fakeAnswer(resultOK, "", "")
+	if err := SignInWithSteamTicket(context.Background(), "the state", []byte{0x14, 0x00, 0xab, 0xff}); err != nil {
+		t.Errorf("SignInWithSteamTicket = %v, want nil", err)
+	}
+	if got := fakeLast(); got.name != "sign_in_with_steam_ticket" || got.text != "the state|1400abff" || fakeStopped() {
+		t.Errorf("sign_in_with_steam_ticket got %+v, stopped %v, want the state and the ticket", got, fakeStopped())
+	}
+	fakeAnswer(resultRefused, "the server knows no account bound to this Steam account", "")
+	defer fakeAnswer(resultOK, "", "")
+	if err := SignInWithSteamTicket(context.Background(), "the state", []byte{1}); err == nil ||
+		err.Error() != "hslabs: the server knows no account bound to this Steam account" {
+		t.Errorf("SignInWithSteamTicket refused = %v", err)
+	}
+}
+
 func TestStartupKeyFingerprintGivesTheFingerprintOrWhyNot(t *testing.T) {
 	fakeAnswer(resultOK, "", "")
 	if fingerprint, err := StartupKeyFingerprint(); err != nil || fingerprint != "0123456789ab" {

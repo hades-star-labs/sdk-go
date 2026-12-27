@@ -111,7 +111,7 @@ func hslabsGoStop(_ unsafe.Pointer) C.int {
 	return cbool(ctx != nil && ctx.Err() != nil)
 }
 
-// accountCall runs LinkDevice's or CreateAccount's C call, stopped when ctx is done.
+// accountCall runs the C call of LinkDevice, CreateAccount or SignInWithSteamTicket, stopped when ctx is done.
 func accountCall(ctx context.Context, call func(stop *[0]byte, buf *C.char, size C.int) C.int) error {
 	if err := ctx.Err(); err != nil {
 		return err
