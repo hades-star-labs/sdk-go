@@ -48,7 +48,7 @@ type Outcome struct {
 	Ships        int      // a jump: how many ships jump
 	VisitsTarget bool     // a jump with Follow: the client then visits the star jumped to
 	TargetStar   StarID   // a jump: the star it jumps to
-	Seconds      int      // a scan: how long it takes
+	Seconds      int      // a scan, or a planet or building upgrade: how long it takes
 	Scanner      ObjectID // a scan: the scanner
 	Shipments    int      // a trade dialog order: the shipments it loads or unloads
 	Command      string   // a planned or sent order: its command, as Message.Command names it

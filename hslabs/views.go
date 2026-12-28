@@ -1037,3 +1037,78 @@ func (c *Client) QuantumStarJumpCost(ship ObjectID, redStarLevel int) (int, erro
 	}
 	return int(cost), nil
 }
+
+// InfoRow is a row of an object's info screen, as the client's info dialog lists it: the game's text ids for its
+// label, the hint its info button gives and the unit its value is wrapped in, and its value now and at the next level,
+// for the upgrade screen to show the change.
+type InfoRow struct {
+	Label       string   // its label's text id
+	Description string   // the text id of its hint; empty for none
+	Unit        string   // the text id its value is wrapped in, such as TID_INFO_VALUE_PER_DAY; empty for none
+	Kind        InfoKind // how its value shows
+	Now         int64    // its value now
+	Next        *int64   // its value at the next level; nil for a row with none
+	Of          int      // the most a level row's value goes to ("3 / 12"); 0 for none
+	Resource    int      // the icon beside its value: InfoCredits, InfoHydrogen or InfoNoIcon
+	Boosted     bool     // raised by a starter pack's shipment boost
+	UpgradeOnly bool     // shown on the upgrade screen only, for what comes at the next level alone
+}
+
+// InfoKind is how an info row's value shows.
+type InfoKind int
+
+// The kinds of info row values.
+const (
+	InfoCount     InfoKind = iota // a number
+	InfoSeconds                   // seconds, shown as a time
+	InfoPercent                   // a percentage
+	InfoCountdown                 // seconds to a reward, shown once due as available now (TID_INFO_REWARD_AVAILABLE_NOW)
+)
+
+// The icons an info row shows beside its value.
+const (
+	InfoNoIcon   = -1
+	InfoCredits  = 0
+	InfoHydrogen = 1
+)
+
+// ReadInfo gives the rows of an object's info screen, as the client's info dialog lists them for the player: so far a
+// planet's and a building's, and none for an object whose rows the SDK does not give yet. ErrNotFound for no such
+// object, ErrNoStar when the client is in no star.
+func (c *Client) ReadInfo(object ObjectID) ([]InfoRow, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var rows []InfoRow
+	var r C.hslabs_result
+	run(func() {
+		var view *C.hslabs_info_view
+		r = C.hslabs_read_info(c.c, C.int(object), &view)
+		if r != C.HSLABS_OK {
+			return
+		}
+		defer C.hslabs_free_info(view)
+		n := C.hslabs_info_count(view)
+		rows = make([]InfoRow, 0, int(n))
+		for i := C.int(0); i < n; i++ {
+			var row C.hslabs_info_row
+			if C.hslabs_info_row_at(view, i, &row) != 0 {
+				continue
+			}
+			read := InfoRow{
+				Label: C.GoString(&row.label[0]), Description: C.GoString(&row.description[0]),
+				Unit: C.GoString(&row.unit[0]), Kind: InfoKind(row.kind), Now: int64(row.now), Of: int(row.of),
+				Resource: int(row.resource), Boosted: row.boosted != 0, UpgradeOnly: row.upgrade_only != 0,
+			}
+			if row.has_next != 0 {
+				next := int64(row.next)
+				read.Next = &next
+			}
+			rows = append(rows, read)
+		}
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	return rows, nil
+}

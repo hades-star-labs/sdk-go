@@ -1466,6 +1466,44 @@ int hslabs_designs_module(const hslabs_designs_view *designs, int design, int in
     return 0;
 }
 
+struct hslabs_info_view {
+    int freed;
+};
+static struct hslabs_info_view the_info;
+
+hslabs_result hslabs_read_info(hslabs_client *client, int object, hslabs_info_view **info) {
+    record("read_info");
+    arg(object);
+    *info = NULL;
+    if (!client) return HSLABS_NO_STAR;
+    if (object < 0) return HSLABS_NOT_FOUND;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    *info = &the_info;
+    return HSLABS_OK;
+}
+
+void hslabs_free_info(hslabs_info_view *info) { (void)info; }
+
+int hslabs_info_count(const hslabs_info_view *info) { return info ? 1 : 0; }
+
+int hslabs_info_row_at(const hslabs_info_view *info, int index, hslabs_info_row *out) {
+    (void)info;
+    if (one(index)) return -1;
+    memset(out, 0, sizeof *out);
+    snprintf(out->label, sizeof out->label, "TID_LABEL");
+    snprintf(out->description, sizeof out->description, "TID_LABEL_DESCR");
+    snprintf(out->unit, sizeof out->unit, "TID_PER_DAY");
+    out->kind = 3;
+    out->now = 5951;
+    out->has_next = 1;
+    out->next = 5952;
+    out->of = 5953;
+    out->resource = 1;
+    out->boosted = 1;
+    out->upgrade_only = 1;
+    return 0;
+}
+
 struct hslabs_tables_view {
     int unused;
 };

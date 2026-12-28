@@ -400,6 +400,17 @@ func TestThePlayerDesignsAndStateCopyEveryField(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(designs, wantDesigns) {
 		t.Errorf("ReadDesigns = %+v, %v, want %+v", designs, err, wantDesigns)
 	}
+	next := int64(5952)
+	wantInfo := []InfoRow{{
+		Label: "TID_LABEL", Description: "TID_LABEL_DESCR", Unit: "TID_PER_DAY", Kind: InfoCountdown, Now: 5951, Next: &next, Of: 5953,
+		Resource: InfoHydrogen, Boosted: true, UpgradeOnly: true,
+	}}
+	if info, err := client.ReadInfo(93); err != nil || !reflect.DeepEqual(info, wantInfo) || fakeLast().args[0] != 93 {
+		t.Errorf("ReadInfo(93) = %+v, %v, want %+v for object 93", info, err, wantInfo)
+	}
+	if _, err := client.ReadInfo(-1); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ReadInfo of no object = %v, want ErrNotFound", err)
+	}
 	offered, err := client.Designs(91)
 	if err != nil || !slices.Equal(offered, []int{6001, 6002}) || fakeLast().args[0] != 91 {
 		t.Errorf("Designs(91) = %v, %v, want [6001 6002] for ship 91", offered, err)
