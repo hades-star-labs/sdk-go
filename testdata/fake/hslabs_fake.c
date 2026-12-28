@@ -1208,6 +1208,7 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->module_count = 1;
     out->miner = 1;
     out->wears_count = 1;
+    out->slot_count = 1;
     out->hold_used = 5210;
     out->hold_size = 5211;
     out->shipment_drone = 1;
@@ -1281,6 +1282,7 @@ int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, h
     out->speeds_mining = 1;
     out->unlocked = 1;
     out->launches_drone = 1;
+    out->needs_target = 1;
     return 0;
 }
 
@@ -1303,6 +1305,13 @@ int hslabs_star_ship_wears(const hslabs_star_view *view, int ship, int index, in
     (void)view;
     if (one(ship) || one(index)) return -1;
     *design = 5609;
+    return 0;
+}
+
+int hslabs_star_ship_slot(const hslabs_star_view *view, int ship, int index, int *slot_type) {
+    (void)view;
+    if (one(ship) || one(index)) return -1;
+    *slot_type = 5610;
     return 0;
 }
 

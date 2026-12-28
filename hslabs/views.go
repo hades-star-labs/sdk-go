@@ -165,6 +165,9 @@ type Ship struct {
 	// Wears is, for the player's own ships, the saved designs it wears module for module (the game's own check), as
 	// design indexes.
 	Wears []int
+	// SlotTypes is the type of each of its module slots, empty ones included, in slot order (a ModuleSlotType: the
+	// numbering Module.Slot counts).
+	SlotTypes []int
 	// Refittable reports whether a saved design can be put on it here now, as the ship screen offers its refit:
 	// refits allowed, a Yellow Star, its owner's ship, no jump pending, not a corporation flagship.
 	Refittable bool
@@ -210,6 +213,7 @@ type Module struct {
 	SpeedsMining  bool   // a Mining slot's module that speeds mining, such as Mining Boost
 	Unlocked      bool   // the player's own ships: the player has unlocked the module
 	LaunchesDrone bool   // it launches a Shipment Drone
+	NeedsTarget   bool   // its button asks for a target first, an object picked on the map
 }
 
 // Miner is what a Miner is doing.
@@ -913,6 +917,7 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 				Level: int(m.level), CooldownTicks: int(m.cooldown_ticks), ActiveTicks: int(m.active_ticks),
 				Ready: m.ready != 0, NotReady: C.GoString(&m.not_ready[0]), NotReadyID: C.GoString(&m.not_ready_id[0]),
 				SpeedsMining: m.speeds_mining != 0, Unlocked: m.unlocked != 0, LaunchesDrone: m.launches_drone != 0,
+				NeedsTarget: m.needs_target != 0,
 			})
 		}
 	}
@@ -920,6 +925,12 @@ func readShip(view *C.hslabs_star_view, i C.int, s *C.hslabs_ship) Ship {
 		var design C.int
 		if C.hslabs_star_ship_wears(view, i, j, &design) == 0 {
 			ship.Wears = append(ship.Wears, int(design))
+		}
+	}
+	for j := C.int(0); j < s.slot_count; j++ {
+		var slotType C.int
+		if C.hslabs_star_ship_slot(view, i, j, &slotType) == 0 {
+			ship.SlotTypes = append(ship.SlotTypes, int(slotType))
 		}
 	}
 	var mi C.hslabs_miner

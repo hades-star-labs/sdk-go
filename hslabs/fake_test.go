@@ -326,13 +326,13 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			Modules: []Module{{
 				Type: "MiningBoost", Slot: 5501, Level: 5502, CooldownTicks: 5503, ActiveTicks: 5504,
 				Ready: true, NotReady: "not ready for a test", NotReadyID: "TID_TEST", SpeedsMining: true,
-				Unlocked: true, LaunchesDrone: true,
+				Unlocked: true, LaunchesDrone: true, NeedsTarget: true,
 			}},
 			Miner: &Miner{
 				Mining: true, MiningSector: &Hex{5601, 5602}, TargetField: 5603, HydrogenFP3: 5604,
 				CapacityFP3: 5605, Program: []Hex{{5607, 5608}}, ProgramLength: 5606, WaitingForStorage: true,
 			},
-			Wears:    []int{5609},
+			Wears: []int{5609}, SlotTypes: []int{5610},
 			HoldUsed: 5210, HoldSize: 5211, ShipmentDrone: &ShipmentDrone{Hydrogen: 5212, SecondsLeft: 5213},
 		}},
 		Objects: []Object{{

@@ -13,6 +13,8 @@ All notable changes to this project are documented in this file. The format foll
 - `ReadInfo`: the rows of a planet's or building's info screen, as the game's info dialog lists them, each with its
   value now and at the next level.
 - `Outcome.Seconds` gives how long a planet's or building's upgrade takes.
+- `Module.NeedsTarget`: its button asks for a target first.
+- `Ship.SlotTypes`: the type of each of the ship's module slots, empty ones included.
 
 ## [0.1.0] - 2026-12-27
 
