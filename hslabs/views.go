@@ -39,6 +39,8 @@ type Star struct {
 	Log               []LogEntry       // the star's log, oldest first
 	// RedStarScannerLevel is the level of the owner's Red Star scanner, from 1; 0 without one.
 	RedStarScannerLevel int
+	// Name is the star's own name, as the HUD's star panel shows it; empty when it has none.
+	Name string
 }
 
 // PlayerInfo is a player as a star names them.
@@ -647,6 +649,7 @@ func readStar(view *C.hslabs_star_view) *Star {
 		star.Quantum = quantumOf(view, &info)
 	}
 	star.RedStarScannerLevel = int(info.red_star_scanner_level)
+	star.Name = C.GoString(&info.name[0])
 	for i := C.int(0); i < info.log_count; i++ {
 		var e C.hslabs_log_entry
 		if C.hslabs_star_log_entry(view, i, &e) != 0 {

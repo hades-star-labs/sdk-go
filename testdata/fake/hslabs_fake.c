@@ -1079,6 +1079,7 @@ void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
     star->quantum_show_ice_planet = 1;
     star->gate_count = 1;
     star->red_star_scanner_level = 5032;
+    snprintf(star->name, sizeof star->name, "%s", "XYZ-5033");
 }
 
 static void info(hslabs_player_info *out, int base) {

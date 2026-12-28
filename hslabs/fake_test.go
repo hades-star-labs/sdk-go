@@ -310,6 +310,7 @@ func TestReadStarCopiesEveryField(t *testing.T) {
 			Gates: []QuantumGate{{Object: 5050, Member: &member, Boosts: true}},
 		},
 		RedStarScannerLevel: 5032,
+		Name:                "XYZ-5033",
 		Log: []LogEntry{{
 			Type: "PlayerJoined", Time: 5060, Player: &joined, PlayerID: 5063, Object: 5064, Data: 5065,
 			Position: Point{5066, 5067}, Channel: 5068,
