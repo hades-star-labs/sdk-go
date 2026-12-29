@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- The star system's and the corporation's chat (`Client.ReadChat`), and sending a line to either page as the chat window's
+  send button does (`SendChat`).
 - `SignInWithSteamTicket`: signs in to the account bound to a Steam account with a Steam login ticket, as the game's
   Steam build does, and saves its login in the state folder.
 - `Star.Name`: the star's own name, as the HUD's star panel shows it.

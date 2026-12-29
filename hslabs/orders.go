@@ -726,3 +726,26 @@ func (x BuyBuildingPair) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcom
 	defer C.free(unsafe.Pointer(ct))
 	return C.hslabs_buy_building(c, ct, C.int(x.At.X), C.int(x.At.Y), 1, C.int(x.Second.X), C.int(x.Second.Y), send, o)
 }
+
+// ChatPage is one of the chat window's pages.
+type ChatPage int
+
+// The chat window's pages.
+const (
+	ChatStarSystem  ChatPage = iota // the star system the client is in
+	ChatCorporation                 // the player's corporation
+)
+
+// SendChat sends a chat line to a page, as the chat window's send button does: trimmed, and refused when empty, too
+// long, to a star whose chat the window keeps closed to the player, or to the corporation page with no corporation.
+// Free.
+type SendChat struct {
+	Page ChatPage
+	Text string
+}
+
+func (x SendChat) call(c *C.hslabs_client, send C.int, o *C.hslabs_outcome) C.hslabs_result {
+	ct := C.CString(x.Text)
+	defer C.free(unsafe.Pointer(ct))
+	return C.hslabs_send_chat(c, C.hslabs_chat_page(x.Page), ct, send, o)
+}

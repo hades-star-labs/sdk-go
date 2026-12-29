@@ -2098,3 +2098,52 @@ hslabs_result hslabs_read_player_corporation(hslabs_client *client, int64_t play
     *corporation = 9301;
     return HSLABS_OK;
 }
+
+struct hslabs_chat_view {
+    int unused;
+};
+static struct hslabs_chat_view the_chat;
+
+hslabs_result hslabs_read_chat(hslabs_client *client, hslabs_chat_page page, hslabs_chat_view **chat) {
+    record("read_chat");
+    arg(page);
+    *chat = NULL;
+    if (!client) return HSLABS_NO_STAR;
+    if (next_result != HSLABS_PLANNED) return next_result;
+    *chat = &the_chat;
+    return HSLABS_OK;
+}
+
+void hslabs_free_chat(hslabs_chat_view *chat) { (void)chat; }
+
+int hslabs_chat_count(const hslabs_chat_view *chat) { return chat ? 2 : 0; }
+
+int hslabs_chat_line_at(const hslabs_chat_view *chat, int index, hslabs_chat_line *out) {
+    (void)chat;
+    if (index < 0 || index > 1) return -1;
+    memset(out, 0, sizeof *out);
+    out->id = 6101 + index;
+    snprintf(out->type, sizeof out->type, "%s", index == 0 ? "ChatLine" : "AllianceJoin");
+    if (index == 0) {
+        out->has_sender = 1;
+        out->sender.id = 6103;
+        snprintf(out->sender.name, sizeof out->sender.name, "Player 1");
+        out->sender.red_star_level = 7;
+    }
+    out->sent_milliseconds = 1767225600000LL + index;
+    snprintf(out->text, sizeof out->text, "%s", index == 0 ? "hello" : "");
+    out->channel = 2;
+    out->int_param = index == 0 ? -1 : 6104;
+    out->long_param = -1;
+    snprintf(out->string_param, sizeof out->string_param, "%s", index == 0 ? "" : "param");
+    return 0;
+}
+
+hslabs_result hslabs_send_chat(hslabs_client *client, hslabs_chat_page page, const char *text, int send,
+                               hslabs_outcome *outcome) {
+    (void)client;
+    record("send_chat");
+    snprintf(last.text, sizeof last.text, "%s", text ? text : "");
+    arg(page);
+    return answer(send, outcome);
+}

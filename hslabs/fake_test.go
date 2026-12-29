@@ -88,6 +88,7 @@ func TestEachOrderPassesItsFieldsInTheCAPIsOrder(t *testing.T) {
 		{MoveBuilding{Building: 87, To: Point{88, 89}}, "move_building", []int64{87, 88, 89}, ""},
 		{ColonizePlanet{Planet: 92}, "colonize_planet", []int64{92}, ""},
 		{RenameShip{Ship: 95, Name: "Pathfinder"}, "rename_ship", []int64{95}, "Pathfinder"},
+		{SendChat{Page: ChatCorporation, Text: "hello all"}, "send_chat", []int64{1}, "hello all"},
 		{RenameObject{Object: 96, Name: "New Haven"}, "rename_object", []int64{96}, "New Haven"},
 		{DisbandShip{Ship: 97}, "disband_ship", []int64{97}, ""},
 		{SetModuleAutoActivate{Ship: 98, Slot: 2, On: true}, "set_module_auto_activate", []int64{98, 2, 1}, ""},
@@ -410,6 +411,19 @@ func TestThePlayerDesignsAndStateCopyEveryField(t *testing.T) {
 	}
 	if _, err := client.ReadInfo(-1); !errors.Is(err, ErrNotFound) {
 		t.Errorf("ReadInfo of no object = %v, want ErrNotFound", err)
+	}
+	wantChat := []ChatLine{
+		{
+			ID: 6101, Type: "ChatLine", Sender: &PlayerInfo{ID: 6103, Name: "Player 1", RedStarLevel: 7}, Sent: time.UnixMilli(1767225600000).UTC(),
+			Text: "hello", Channel: 2, IntParam: -1, LongParam: -1,
+		},
+		{
+			ID: 6102, Type: "AllianceJoin", Sent: time.UnixMilli(1767225600001).UTC(), Channel: 2, IntParam: 6104, LongParam: -1,
+			StringParam: "param",
+		},
+	}
+	if chat, err := client.ReadChat(ChatCorporation); err != nil || !reflect.DeepEqual(chat, wantChat) || fakeLast().args[0] != 1 {
+		t.Errorf("ReadChat(ChatCorporation) = %+v, %v, want %+v from page 1", chat, err, wantChat)
 	}
 	offered, err := client.Designs(91)
 	if err != nil || !slices.Equal(offered, []int{6001, 6002}) || fakeLast().args[0] != 91 {

@@ -3,6 +3,8 @@ package hslabs
 // #include <hslabs.h>
 import "C"
 
+import "time"
+
 // The views: plain snapshots of what the client knows, copied out of the game at one tick. Keep them, pass them to
 // other goroutines, compare them with later ones; reading one sends nothing.
 
@@ -1122,4 +1124,58 @@ func (c *Client) ReadInfo(object ObjectID) ([]InfoRow, error) {
 		return nil, err
 	}
 	return rows, nil
+}
+
+// ChatLine is a line of a chat page: a player's chat line, or a notice the page shows among them, such as a shared
+// star view or a corporation member joining.
+type ChatLine struct {
+	ID          int64       // the server's id of the line
+	Type        string      // its type, by the game's name, such as "ChatLine" or "AllianceJoin"
+	Sender      *PlayerInfo // who sent it; nil for none
+	Sent        time.Time   // when it was sent
+	Text        string      // its text
+	Channel     int         // its channel
+	IntParam    int         // what a notice is about, by its type; -1 for none
+	LongParam   int64       // a shared view's star, for one; -1 for none
+	StringParam string      // a notice's text parameter
+}
+
+// ReadChat gives a chat page's lines, oldest first, as the chat window keeps them from what the server sends: the star
+// system page's for the star the client is in, else none. It needs no step.
+func (c *Client) ReadChat(page ChatPage) ([]ChatLine, error) {
+	if c.c == nil {
+		return nil, ErrClosed
+	}
+	var lines []ChatLine
+	var r C.hslabs_result
+	run(func() {
+		var view *C.hslabs_chat_view
+		r = C.hslabs_read_chat(c.c, C.hslabs_chat_page(page), &view)
+		if r != C.HSLABS_OK {
+			return
+		}
+		defer C.hslabs_free_chat(view)
+		n := C.hslabs_chat_count(view)
+		lines = make([]ChatLine, 0, int(n))
+		for i := C.int(0); i < n; i++ {
+			var line C.hslabs_chat_line
+			if C.hslabs_chat_line_at(view, i, &line) != 0 {
+				continue
+			}
+			read := ChatLine{
+				ID: int64(line.id), Type: C.GoString(&line._type[0]), Sent: time.UnixMilli(int64(line.sent_milliseconds)).UTC(),
+				Text: C.GoString(&line.text[0]), Channel: int(line.channel), IntParam: int(line.int_param),
+				LongParam: int64(line.long_param), StringParam: C.GoString(&line.string_param[0]),
+			}
+			if line.has_sender != 0 {
+				sender := playerInfoOf(&line.sender)
+				read.Sender = &sender
+			}
+			lines = append(lines, read)
+		}
+	})
+	if err := errorOf(result(r), "", ""); err != nil {
+		return nil, err
+	}
+	return lines, nil
 }
